@@ -338,8 +338,22 @@ function makePiece(type,side,c,r){
  if(type==='rook'){addBox(1.65,.3,1.25,trim,0,6.58,0);for(let i=-1;i<=1;i++)addBox(.3,.55,.34,armorLight,i*.55,6.95,0)}
  if(type==='bishop'){const crest=new THREE.Mesh(new THREE.ConeGeometry(.38,.95,5),trim);crest.position.set(0,6.92,0);crest.castShadow=true;g.add(crest);addBox(.14,.65,.16,visor,0,5.3,-.64)}
  if(type==='knight'){for(const sideX of [-1,1]){const blade=new THREE.Mesh(new THREE.ConeGeometry(.24,1.45,5),armorLight);blade.position.set(sideX*1.55,5.75,-.1);blade.rotation.z=sideX*.42;blade.castShadow=true;g.add(blade)}}
+ // Build articulated limb pivots from the detailed armor meshes while preserving their exact placement.
+ const legPivots=[],armPivots=[];
+ for(const sx of [-1,1]){
+   const hip=new THREE.Group();hip.position.set(sx*.66,2.55,0);g.add(hip);
+   const legChildren=g.children.filter(o=>o!==hip && Math.abs(o.position.x-sx*.66)<.58 && o.position.y<2.9 && o.position.y>.05);
+   for(const o of legChildren)hip.attach(o);
+   legPivots.push({pivot:hip,side:sx});
+   const shoulderPivot=new THREE.Group();shoulderPivot.position.set(sx*1.45,4.65,0);g.add(shoulderPivot);
+   const armChildren=g.children.filter(o=>o!==shoulderPivot && Math.abs(o.position.x-sx*1.45)<.62 && o.position.y>=1.55 && o.position.y<=5.35);
+   for(const o of armChildren)shoulderPivot.attach(o);
+   armPivots.push({pivot:shoulderPivot,side:sx});
+ }
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
- scene.add(g);const p={type,side,c,r,mesh:g};pieces.push(p);pieceMeshes.push(g);return p
+ scene.add(g);
+ const p={type,side,c,r,mesh:g,legPivots,armPivots,walkProgress:1,walkFrom:pos(c,r).clone(),walkTo:pos(c,r).clone(),walkDuration:.82};
+ pieces.push(p);pieceMeshes.push(g);return p
 }
 const back=['rook','knight','bishop','queen','king','bishop','knight','rook'];
 function setup(){for(const p of [...pieces])scene.remove(p.mesh);pieces.length=0;pieceMeshes.length=0;for(let c=0;c<8;c++){makePiece(back[c],'onyx',c,0);makePiece(back[c],'ivory',c,7)}turn='ivory';selected=null;moveCount=0;history=[];clearMarkers();renderHud();showToast('Battlefield ready. Ivory moves first.')}
@@ -354,7 +368,7 @@ function legal(p){return pseudo(p).filter(([c,r])=>{let target=at(c,r),old=[p.c,
 function clearMarkers(){while(markers.children.length){let o=markers.children.pop();o.geometry?.dispose();if(o.material?.dispose)o.material.dispose()} }
 function showMoves(p){clearMarkers();for(const [c,r] of legal(p)){let v=pos(c,r);let ring=new THREE.Mesh(new THREE.RingGeometry(.75,1.12,32),new THREE.MeshBasicMaterial({color:at(c,r)?0xff765e:0x72d6ff,transparent:true,opacity:.9,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.set(v.x,.09,v.z);markers.add(ring);let dot=new THREE.Mesh(new THREE.CircleGeometry(.48,24),new THREE.MeshBasicMaterial({color:at(c,r)?0xff765e:0x72d6ff,transparent:true,opacity:.35}));dot.rotation.x=-Math.PI/2;dot.position.set(v.x,.095,v.z);markers.add(dot)}}
 function select(p){if(selected?.mesh)selected.mesh.scale.set(1,1,1);selected=p;if(p){p.mesh.scale.set(1.12,1.12,1.12);showMoves(p)}else clearMarkers()}
-function move(p,c,r){let target=at(c,r);if(target){scene.remove(target.mesh);pieces.splice(pieces.indexOf(target),1)}const from=String.fromCharCode(97+p.c)+(8-p.r),to=String.fromCharCode(97+c)+(8-r);p.c=c;p.r=r;p.mesh.position.copy(pos(c,r));p.mesh.position.y=.06;p.mesh.scale.set(1,1,1);p.mesh.rotation.y=0;history.push({side:p.side,text:p.type[0].toUpperCase()+p.type.slice(1)+' '+from+' → '+to,capture:!!target});moveCount++;turn=turn==='ivory'?'onyx':'ivory';selected=null;clearMarkers();renderHud();let checked=inCheck(turn);let hasMove=pieces.filter(q=>q.side===turn).some(q=>legal(q).length);if(checked&&!hasMove)showToast((turn==='ivory'?'Onyx':'Ivory')+' wins — checkmate!');else if(!hasMove)showToast('Draw — no legal moves.');else if(checked)showToast((turn==='ivory'?'Ivory':'Onyx')+' king is in check.');}
+function move(p,c,r){let target=at(c,r);if(target){scene.remove(target.mesh);pieces.splice(pieces.indexOf(target),1)}const from=String.fromCharCode(97+p.c)+(8-p.r),to=String.fromCharCode(97+c)+(8-r);const startPos=p.mesh.position.clone(),endPos=pos(c,r);p.c=c;p.r=r;p.walkFrom=startPos;p.walkTo=endPos.clone();p.walkProgress=0;p.mesh.scale.set(1,1,1);p.mesh.rotation.y=Math.atan2(endPos.x-startPos.x,endPos.z-startPos.z);history.push({side:p.side,text:p.type[0].toUpperCase()+p.type.slice(1)+' '+from+' → '+to,capture:!!target});moveCount++;turn=turn==='ivory'?'onyx':'ivory';selected=null;clearMarkers();renderHud();let checked=inCheck(turn);let hasMove=pieces.filter(q=>q.side===turn).some(q=>legal(q).length);if(checked&&!hasMove)showToast((turn==='ivory'?'Onyx':'Ivory')+' wins — checkmate!');else if(!hasMove)showToast('Draw — no legal moves.');else if(checked)showToast((turn==='ivory'?'Ivory':'Onyx')+' king is in check.');}
 function renderHud(){document.querySelector('#turnName').textContent=turn==='ivory'?'Ivory Kingdom':'Onyx Kingdom';document.querySelector('#turnSub').textContent='Move '+(Math.floor(moveCount/2)+1)+' · '+(turn==='ivory'?'Ivory to move':'Onyx to move');document.querySelector('#turnDot').className='turndot '+(turn==='onyx'?'black':'');let a=pieces.filter(p=>p.side==='ivory').length,b=pieces.filter(p=>p.side==='onyx').length;document.querySelector('#countText').textContent=a+' ivory pieces · '+b+' onyx pieces';let list=document.querySelector('#moveList');if(!history.length){list.innerHTML='<div class="sub">No moves yet</div>';return}list.innerHTML='';for(let i=0;i<history.length;i+=2){let row=document.createElement('div');row.className='move';row.innerHTML='<span>'+(i/2+1)+'.</span><span></span><span></span>';row.children[1].textContent=history[i]?.text||'';row.children[2].textContent=history[i+1]?.text||'';list.appendChild(row)}list.scrollTop=list.scrollHeight}
 function showToast(s){toastEl.textContent=s;toastEl.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>toastEl.classList.remove('show'),2300)}
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('pointerdown',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(mouse,camera);let hits=ray.intersectObjects(pieceMeshes,true);let found=null;if(hits.length){let o=hits[0].object;while(o&&!o.userData.type)o=o.parent;if(o?.userData.type)found=pieces.find(p=>p.mesh===o)}if(found){if(found.side===turn){select(found);showToast(found.type[0].toUpperCase()+found.type.slice(1)+' selected')}else if(selected&&legal(selected).some(([c,r])=>c===found.c&&r===found.r)){move(selected,found.c,found.r)}else showToast('That belongs to the other kingdom.');return}if(selected){let groundHit=ray.intersectObject(street);if(groundHit.length){let pt=groundHit[0].point;let c=Math.round((pt.x-offset)/boardSize),r=Math.round((pt.z-offset)/boardSize);if(inside(c,r)&&legal(selected).some(([x,y])=>x===c&&y===r)){move(selected,c,r);return}}select(null)}});
@@ -400,7 +414,26 @@ function animate(){
   const smooth=1-Math.exp(-7*delta);
   camera.position.lerp(desiredCameraPosition,smooth);
   camera.lookAt(cameraTarget);
-  for(const p of pieces){p.mesh.position.y=.06+Math.sin(performance.now()*.0015+(p.c*2+p.r))*.025}
+  const now=performance.now()*.001;
+  for(const p of pieces){
+    const moving=p.walkProgress<1;
+    if(moving){
+      p.walkProgress=Math.min(1,p.walkProgress+delta/p.walkDuration);
+      const t=p.walkProgress,ease=t*t*(3-2*t);
+      p.mesh.position.lerpVectors(p.walkFrom,p.walkTo,ease);
+      const stride=Math.sin(t*Math.PI*5);
+      const bend=Math.max(0,Math.sin(t*Math.PI*5));
+      p.mesh.position.y=Math.abs(stride)*.12;
+      for(const leg of p.legPivots){leg.pivot.rotation.x=Math.sin(t*Math.PI*5+(leg.side<0?Math.PI:0))*.42;leg.pivot.rotation.z=leg.side*.035;}
+      for(const arm of p.armPivots){arm.pivot.rotation.x=-Math.sin(t*Math.PI*5+(arm.side<0?Math.PI:0))*.48;arm.pivot.rotation.z=arm.side*.06;}
+      if(t>=1){p.mesh.position.copy(p.walkTo);p.mesh.position.y=0;p.legPivots.forEach(l=>{l.pivot.rotation.x=0;l.pivot.rotation.z=0});}
+    }else{
+      const phase=now*.85+(p.c*1.7+p.r*.8);
+      p.mesh.position.y=.018+Math.sin(phase*2)*.012;
+      for(const leg of p.legPivots){leg.pivot.rotation.x=Math.sin(phase)*.018;leg.pivot.rotation.z=leg.side*.018;}
+      for(const arm of p.armPivots){arm.pivot.rotation.x=(arm.side<0?-.34:-.24)+Math.sin(phase*1.3+(arm.side<0?1:0))*.025;arm.pivot.rotation.z=arm.side*.11;}
+    }
+  }
   renderer.render(scene,camera);
 }
 setup();animate();
