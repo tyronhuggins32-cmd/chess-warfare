@@ -51,9 +51,9 @@ const fill=new THREE.DirectionalLight(0x76a9d2,1.0);fill.position.set(45,35,-50)
 const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
 const asphalt=mat(0x30383b),sidewalk=mat(0x777a76),concrete=mat(0x515b5e),dark=mat(0x171e24),gold=mat(0xc69a5b,.34,.65),ivory=mat(0xe6dfce,.34,.22),onyx=mat(0x202a35,.3,.45),glass= new THREE.MeshStandardMaterial({color:0x5d8b9b,roughness:.2,metalness:.5,transparent:true,opacity:.55}),lineMat=mat(0xb5b6a7,.8),red=mat(0x9d4d3f);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),mat(0x151c20));ground.rotation.x=-Math.PI/2;ground.position.y=-.22;ground.receiveShadow=true;scene.add(ground);
-const street=new THREE.Mesh(new THREE.PlaneGeometry(84,84),asphalt);street.rotation.x=-Math.PI/2;street.position.y=0;street.receiveShadow=true;scene.add(street);
-const curb=new THREE.Mesh(new THREE.BoxGeometry(88,.42,88),concrete);curb.position.y=-.22;scene.add(curb); // hidden under the street surface
-const walk=new THREE.Mesh(new THREE.RingGeometry(42,51,4,1,Math.PI/4),sidewalk);walk.rotation.x=-Math.PI/2;walk.position.y=-.04;walk.receiveShadow=true;scene.add(walk);
+const street=new THREE.Mesh(new THREE.PlaneGeometry(100,110),asphalt);street.rotation.x=-Math.PI/2;street.position.y=0;street.receiveShadow=true;scene.add(street);
+const curb=new THREE.Mesh(new THREE.BoxGeometry(104,.42,114),concrete);curb.position.y=-.22;scene.add(curb); // hidden under the street surface
+const walk=new THREE.Mesh(new THREE.RingGeometry(50,59,4,1,Math.PI/4),sidewalk);walk.rotation.x=-Math.PI/2;walk.position.y=-.04;walk.receiveShadow=true;scene.add(walk);
 const roadMark=new THREE.Group();scene.add(roadMark);
 function box(w,h,d,material,x,y,z,group=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
 function cylinder(rt,rb,h,material,x,y,z,group=scene,seg=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
@@ -75,7 +75,7 @@ for(const [x,z] of [[-44,-10],[44,8],[-44,11],[44,-13]]){box(2.1,1.4,1.6,mat(0x6
 for(const [x,z] of [[-42,0],[42,0],[-32,42],[32,-42]]){cylinder(.28,.36,1.2,red,x,.6,z);cylinder(.08,.08,.35,ivory,x,1.35,z)}
 // Decorative trees
 for(const [x,z] of [[-48,-40],[48,-40],[-48,40],[48,40],[-34,48],[34,48]]){cylinder(.35,.5,4,mat(0x594534),x,2,z);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.8,1),mat(0x334d43));crown.position.set(x,5,z);crown.castShadow=true;scene.add(crown)}
-const boardSize=10,offset=-35;
+const boardSize=12,offset=-42;
 const pieces=[],pieceMeshes=[],markers=new THREE.Group();scene.add(markers);let selected=null,turn='ivory',moveCount=0,history=[];
 const pos=(c,r)=>new THREE.Vector3(offset+c*boardSize,0,offset+r*boardSize);
 function makePiece(type,side,c,r){const g=new THREE.Group();g.position.copy(pos(c,r));g.position.y=.06;g.userData={type,side,c,r};const main=side==='ivory'?ivory:onyx,trim=side==='ivory'?gold:mat(0x7d9ab0,.3,.7);const base=cylinder(1.8,2.05,.55,main,0,.3,0,g,32);cylinder(1.55,1.8,.18,trim,0,.64,0,g,32);
@@ -102,10 +102,10 @@ function move(p,c,r){let target=at(c,r);if(target){scene.remove(target.mesh);pie
 function renderHud(){document.querySelector('#turnName').textContent=turn==='ivory'?'Ivory Kingdom':'Onyx Kingdom';document.querySelector('#turnSub').textContent='Move '+(Math.floor(moveCount/2)+1)+' · '+(turn==='ivory'?'Ivory to move':'Onyx to move');document.querySelector('#turnDot').className='turndot '+(turn==='onyx'?'black':'');let a=pieces.filter(p=>p.side==='ivory').length,b=pieces.filter(p=>p.side==='onyx').length;document.querySelector('#countText').textContent=a+' ivory pieces · '+b+' onyx pieces';let list=document.querySelector('#moveList');if(!history.length){list.innerHTML='<div class="sub">No moves yet</div>';return}list.innerHTML='';for(let i=0;i<history.length;i+=2){let row=document.createElement('div');row.className='move';row.innerHTML='<span>'+(i/2+1)+'.</span><span></span><span></span>';row.children[1].textContent=history[i]?.text||'';row.children[2].textContent=history[i+1]?.text||'';list.appendChild(row)}list.scrollTop=list.scrollHeight}
 function showToast(s){toastEl.textContent=s;toastEl.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>toastEl.classList.remove('show'),2300)}
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('pointerdown',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(mouse,camera);let hits=ray.intersectObjects(pieceMeshes,true);let found=null;if(hits.length){let o=hits[0].object;while(o&&!o.userData.type)o=o.parent;if(o?.userData.type)found=pieces.find(p=>p.mesh===o)}if(found){if(found.side===turn){select(found);showToast(found.type[0].toUpperCase()+found.type.slice(1)+' selected')}else if(selected&&legal(selected).some(([c,r])=>c===found.c&&r===found.r)){move(selected,found.c,found.r)}else showToast('That belongs to the other kingdom.');return}if(selected){let groundHit=ray.intersectObject(street);if(groundHit.length){let pt=groundHit[0].point;let c=Math.round((pt.x-offset)/boardSize),r=Math.round((pt.z-offset)/boardSize);if(inside(c,r)&&legal(selected).some(([x,y])=>x===c&&y===r)){move(selected,c,r);return}}select(null)}});
-document.querySelector('#begin').onclick=()=>document.querySelector('#intro').classList.add('hidden');document.querySelector('#reset').onclick=setup;document.querySelector('#camera').onclick=()=>{camYaw=0.62;camPitch=0.72;zoom=1;camRadius=112;updateCamera()};
+document.querySelector('#begin').onclick=()=>document.querySelector('#intro').classList.add('hidden');document.querySelector('#reset').onclick=setup;document.querySelector('#camera').onclick=()=>{camYaw=0.62;camPitch=0.72;zoom=1;camRadius=132;updateCamera()};
 // Third-person camera is anchored to the ivory player's half of the arena.
 const cameraTarget=new THREE.Vector3(0,0,0);
-let camYaw=0.62,camPitch=0.72,camRadius=112;
+let camYaw=0.62,camPitch=0.72,camRadius=132;
 const MIN_Y=0.35,MAX_Y=Math.PI/2-0.12;
 function updateCamera(){
   camPitch=THREE.MathUtils.clamp(camPitch,MIN_Y,MAX_Y);
