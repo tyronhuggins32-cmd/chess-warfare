@@ -429,10 +429,11 @@ function animate(){
         leg.pivot.rotation.z=leg.side*.018;
       }
       for(const arm of p.armPivots){
-        const swing=Math.sin(gait+(arm.side<0?Math.PI:0));
-        // Keep the elbows/forearms slightly forward even at the rear of the swing.
-        arm.pivot.rotation.x=.42+swing*.16;
-        arm.pivot.rotation.z=arm.side*.075;
+        // Arms counter-swing against the same-side leg, like a natural walking gait.
+        // Keep a forward elbow bend while letting each arm travel with the stride.
+        const swing=Math.sin(gait+(arm.side<0?0:Math.PI));
+        arm.pivot.rotation.x=.34+swing*.3;
+        arm.pivot.rotation.z=arm.side*(.045+Math.abs(swing)*.025);
       }
       if(t>=1){p.mesh.position.copy(p.walkTo);p.mesh.position.y=0;}
     }else{
