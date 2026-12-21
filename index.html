@@ -226,16 +226,17 @@ const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.ad
 document.querySelector('#begin').onclick=()=>document.querySelector('#intro').classList.add('hidden');document.querySelector('#reset').onclick=setup;document.querySelector('#camera').onclick=()=>{camYaw=0.58;camPitch=0.66;zoom=1;camRadius=118;updateCamera()};
 // Third-person camera is anchored to the ivory player's half of the arena.
 const cameraTarget=new THREE.Vector3(0,0,0);
-let camYaw=0.58,camPitch=0.66,camRadius=118;
+let camYaw=0.58,camPitch=0.66,camRadius=118,zoom=1;
 const MIN_Y=0.32,MAX_Y=1.22;
+const desiredCameraPosition=new THREE.Vector3();
 function updateCamera(){
   camPitch=THREE.MathUtils.clamp(camPitch,MIN_Y,MAX_Y);
+  camRadius=118*zoom;
   const horizontal=camRadius*Math.cos(camPitch);
   // Keep the camera on the near/player side (positive Z); never orbit across the center line.
   const x=horizontal*Math.sin(camYaw);
   const z=Math.sqrt(Math.max(0,horizontal*horizontal-x*x));
-  camera.position.set(x,camRadius*Math.sin(camPitch),z);
-  camera.lookAt(cameraTarget);
+  desiredCameraPosition.set(x,camRadius*Math.sin(camPitch),z);
 }
 updateCamera();
 let camDragging=false,lastCamX=0,lastCamY=0,pointerId=null;
@@ -256,9 +257,18 @@ function stopCameraDrag(e){camDragging=false;pointerId=null}
 renderer.domElement.addEventListener('pointerup',stopCameraDrag);
 renderer.domElement.addEventListener('pointercancel',stopCameraDrag);
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
-let zoom=1;
-addEventListener('wheel',e=>{zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.0007,.72,1.4);camRadius=118*zoom;updateCamera()},{passive:true});
-function animate(){requestAnimationFrame(animate);for(const p of pieces){p.mesh.position.y=.06+Math.sin(performance.now()*.0015+(p.c*2+p.r))*.025}renderer.render(scene,camera)}setup();animate();
+addEventListener('wheel',e=>{zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.0007,.72,1.4);updateCamera()},{passive:true});
+const cameraClock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const delta=Math.min(cameraClock.getDelta(),.05);
+  const smooth=1-Math.exp(-7*delta);
+  camera.position.lerp(desiredCameraPosition,smooth);
+  camera.lookAt(cameraTarget);
+  for(const p of pieces){p.mesh.position.y=.06+Math.sin(performance.now()*.0015+(p.c*2+p.r))*.025}
+  renderer.render(scene,camera);
+}
+setup();animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
 </body>
