@@ -404,7 +404,7 @@ function move(p,c,r){let target=at(c,r);if(target){scene.remove(target.mesh);pie
 function renderHud(){document.querySelector('#turnName').textContent=turn==='ivory'?'Ivory Kingdom':'Onyx Kingdom';document.querySelector('#turnSub').textContent='Move '+(Math.floor(moveCount/2)+1)+' · '+(turn==='ivory'?'Ivory to move':'Onyx to move');document.querySelector('#turnDot').className='turndot '+(turn==='onyx'?'black':'');let a=pieces.filter(p=>p.side==='ivory').length,b=pieces.filter(p=>p.side==='onyx').length;document.querySelector('#countText').textContent=a+' ivory pieces · '+b+' onyx pieces';let list=document.querySelector('#moveList');if(!history.length){list.innerHTML='<div class="sub">No moves yet</div>';return}list.innerHTML='';for(let i=0;i<history.length;i+=2){let row=document.createElement('div');row.className='move';row.innerHTML='<span>'+(i/2+1)+'.</span><span></span><span></span>';row.children[1].textContent=history[i]?.text||'';row.children[2].textContent=history[i+1]?.text||'';list.appendChild(row)}list.scrollTop=list.scrollHeight}
 function showToast(s){toastEl.textContent=s;toastEl.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>toastEl.classList.remove('show'),2300)}
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
-let inspectionMode=false,selectedRobot=null;
+let inspectionMode=false,selectedRobot=null,battleOpponent=null;
 const duelArena=new THREE.Group();duelArena.visible=false;scene.add(duelArena);
 const arenaFloor=new THREE.Mesh(new THREE.CylinderGeometry(25,27,.8,64),mat(0x202a32,.55,.72));arenaFloor.position.y=-.55;arenaFloor.receiveShadow=true;duelArena.add(arenaFloor);
 const arenaTop=new THREE.Mesh(new THREE.CylinderGeometry(24.6,24.6,.12,64),mat(0x343f49,.35,.55));arenaTop.position.y=-.08;arenaTop.receiveShadow=true;duelArena.add(arenaTop);
@@ -432,11 +432,7 @@ for(let n=0;n<8;n++){
  const cap=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.32,12),arenaGlow);cap.position.set(x,9.9,z);duelArena.add(cap);
  for(let y=1.4;y<9;y+=2.2){const brace=new THREE.Mesh(new THREE.BoxGeometry(.2,.16,44),arenaDark);brace.position.set(0,y,0);brace.rotation.y=a;duelArena.add(brace)}
 }
-for(let y of [1.5,4.8,8.2]){
- const rail=new THREE.Mesh(new THREE.TorusGeometry(22,.18,10,96),arenaSteel);rail.rotation.x=Math.PI/2;rail.position.y=y;duelArena.add(rail);
-}
-const cage=new THREE.Mesh(new THREE.CylinderGeometry(22,22,7.2,64,1,true),new THREE.MeshStandardMaterial({color:0x42606d,metalness:.55,roughness:.38,transparent:true,opacity:.22,side:THREE.DoubleSide}));cage.position.y=4.8;duelArena.add(cage);
-for(let n=0;n<4;n++){const beam=new THREE.Mesh(new THREE.BoxGeometry(1.2,.22,36),arenaDark);beam.position.set(0,11,0);beam.rotation.y=n*Math.PI/4;duelArena.add(beam)}
+// Keep the fighting lane completely open: no cage mesh, cross-arena braces, or waist-height rails.
 function enterInspection(robot){
  if(inspectionMode)return;
  inspectionMode=true;selectedRobot=robot;
@@ -445,6 +441,7 @@ function enterInspection(robot){
   const enemySide=robot.side==='ivory'?'onyx':'ivory';
   const opponent=pieces.filter(p=>p.side===enemySide).sort((a,b)=>a.mesh.position.distanceToSquared(robot.mesh.position)-b.mesh.position.distanceToSquared(robot.mesh.position))[0];
   if(!opponent){flash.classList.remove('active');inspectionMode=false;return}
+  battleOpponent=opponent;
   // Keep exactly two combatants. Every other robot is removed from the rendered battle.
   for(const p of pieces){if(p!==robot&&p!==opponent){p.mesh.visible=false;scene.remove(p.mesh)}}
   // Clear the city set from view so the arena becomes a separate, self-contained 3D location.
@@ -535,6 +532,29 @@ function animate(){
   camera.lookAt(cameraTarget);
   const now=performance.now()*.001;
   for(const p of pieces){
+    if(inspectionMode){
+      if(p!==selectedRobot&&p!==battleOpponent)continue;
+      // Procedural ragdoll-style motion: loose limbs react with delayed, springy balance.
+      const phase=now*(p===selectedRobot?2.15:1.82)+(p===selectedRobot?0:1.7);
+      const side=p===selectedRobot?1:-1;
+      const sway=Math.sin(phase)*.045;
+      const recoil=Math.sin(phase*1.63+.8)*.075;
+      p.mesh.position.y=.025+Math.abs(Math.sin(phase*1.2))*.025;
+      p.mesh.rotation.z=sway+Math.sin(phase*.57)*.025;
+      p.mesh.rotation.x=-.025+Math.sin(phase*1.17+1)*.035;
+      p.mesh.rotation.y+=(side===1?0:Math.PI-p.mesh.rotation.y)*Math.min(1,delta*2.5);
+      for(const limb of p.legPivots){
+        const phaseOffset=limb.side<0?Math.PI:0;
+        limb.pivot.rotation.x=Math.sin(phase*1.35+phaseOffset)*.12+recoil*.22;
+        limb.pivot.rotation.z=limb.side*(.018+sway*.35);
+      }
+      for(const limb of p.armPivots){
+        const phaseOffset=limb.side<0?Math.PI:0;
+        limb.pivot.rotation.x=.48+Math.sin(phase*1.55+phaseOffset)*.19+recoil*.42;
+        limb.pivot.rotation.z=limb.side*(.11+Math.sin(phase*1.1+phaseOffset)*.055);
+      }
+      continue;
+    }
     const moving=p.walkProgress<1;
     if(moving){
       p.walkProgress=Math.min(1,p.walkProgress+delta/p.walkDuration);
