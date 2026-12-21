@@ -210,9 +210,7 @@ function makePiece(type,side,c,r){
  const addBox=(w,h,d,m,x,y,z,rx=0,ry=0,rz=0)=>{const o=box(w,h,d,m,x,y,z,g);o.rotation.set(rx,ry,rz);return o};
  const addSphere=(x,y,z,sx,sy,sz,m)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;g.add(o);return o};
  const addCyl=(rt,rb,h,m,x,y,z,rx=0,rz=0)=>{const o=cylinder(rt,rb,h,m,x,y,z,g,12);o.rotation.set(rx,0,rz);return o};
- // Compact armored foot platform and articulated legs.
- addCyl(1.5,1.75,.38,darkJoint,0,.24,0);
- addCyl(1.35,1.55,.16,trim,0,.49,0);
+ // No display pedestal or circular stand: the robot's own feet rest directly on the battlefield.
  for(const sideX of [-1,1]){
    addSphere(sideX*.66,1.02,0,.42,.48,.42,darkJoint);
    addBox(.78,1.22,.78,armor,sideX*.66,1.88,0,.08,0,sideX*.06);
@@ -221,8 +219,10 @@ function makePiece(type,side,c,r){
    addSphere(sideX*.66,2.54,0,.28,.3,.3,darkJoint);
    addBox(.28,.5,.34,trim,sideX*.66,2.82,0);
    // Heavy angular boots with visible toe plates.
-   addBox(.9,.52,1.45,armorLight,sideX*.68,.48,-.42,-.04,0,sideX*.04);
-   addBox(.88,.16,.72,trim,sideX*.68,.35,-.77);
+   addBox(.9,.56,1.48,armorLight,sideX*.68,.34,-.42,-.04,0,sideX*.04);
+   addBox(.88,.13,.72,trim,sideX*.68,.12,-.77);
+   addBox(.56,.22,.68,darkJoint,sideX*.68,.13,-.18);
+   addBox(.44,.12,.46,armor,sideX*.68,.075,-.78);
  }
  // Waist, segmented torso, chest reactor and layered shoulder armor.
  addCyl(.78,1.02,.48,darkJoint,0,2.9,0);
@@ -260,6 +260,49 @@ function makePiece(type,side,c,r){
  // Rear backpack and twin exhaust units, visible in orbiting camera views.
  addBox(1.45,1.42,.62,darkJoint,0,4.45,.78);
  for(const sideX of [-1,1]){addCyl(.24,.3,.9,trim,sideX*.48,4.48,1.12,Math.PI/2);addSphere(sideX*.48,3.98,1.13,.22,.2,.22,visor)}
+ // Fine mechanical detailing: layered panel seams, vents, fasteners, warning plates and illuminated status strips.
+ for(const sideX of [-1,1]){
+   // Shin armor plates and inset vents.
+   addBox(.48,.62,.09,trim,sideX*.68,1.58,-.43,0,0,sideX*.04);
+   for(let v=0;v<3;v++)addBox(.3,.055,.045,darkJoint,sideX*.68,1.72+v*.14,-.49);
+   // Knee caps with concentric actuator housings and tiny bolts.
+   addSphere(sideX*.66,2.56,-.29,.34,.3,.16,trim);
+   addSphere(sideX*.66,2.56,-.405,.18,.16,.055,darkJoint);
+   for(let b=0;b<4;b++){const a=b*Math.PI/2;addSphere(sideX*.66+Math.cos(a)*.25,2.56+Math.sin(a)*.21,-.43,.045,.045,.035,armorLight)}
+   // Forearm armor has raised ridges and illuminated side indicators.
+   addBox(.48,.62,.1,trim,sideX*1.45,2.82,-.43,0,0,sideX*.08);
+   for(let v=0;v<3;v++)addBox(.3,.055,.04,darkJoint,sideX*1.45,2.63+v*.15,-.49);
+   addSphere(sideX*1.84,2.95,-.1,.09,.17,.08,visor);
+   // Shoulder armor bolts.
+   for(let b=0;b<3;b++)addSphere(sideX*(1.12+b*.22),5.08,-.47,.07,.07,.05,armorLight);
+   // Finger knuckle plates and segmented digits.
+   for(let finger=0;finger<3;finger++){
+     addBox(.14,.12,.18,trim,sideX*1.45+(finger-1)*.18,1.68,-.2);
+   }
+   // Hip side armor and tiny exhaust slots.
+   addBox(.38,.58,.66,trim,sideX*1.02,3.02,-.03,0,0,sideX*.18);
+   for(let v=0;v<3;v++)addBox(.22,.045,.045,darkJoint,sideX*1.02,2.9+v*.12,-.38);
+ }
+ // Chest armor receives layered bevel-like plates, vents and a protected reactor bezel.
+ addBox(1.02,.18,.16,trim,0,4.78,-.61);
+ addBox(.58,.52,.1,darkJoint,0,4.05,-.88);
+ addBox(.42,.38,.08,redCore,0,4.05,-.95);
+ for(let sideX of [-1,1]){
+   for(let v=0;v<4;v++)addBox(.34,.06,.045,darkJoint,sideX*.72,3.72+v*.14,-.58);
+   addBox(.28,.72,.12,trim,sideX*.88,4.2,-.62,0,0,sideX*.12);
+ }
+ // Helmet brow, cheek guards and antenna details.
+ addBox(1.12,.16,.18,armorLight,0,6.03,-.59);
+ for(let sideX of [-1,1]){
+   addBox(.28,.58,.3,trim,sideX*.55,5.55,-.52,0,0,sideX*.18);
+   addSphere(sideX*.38,5.86,-.65,.075,.075,.045,redCore);
+   const aerial=cylinder(.035,.055,.65,trim,sideX*.42,6.55,.16,g,7);aerial.rotation.z=sideX*.18;
+ }
+ // Backpack heat-sink fins and rear service panels.
+ for(let sideX of [-1,1]){
+   for(let v=0;v<4;v++)addBox(.42,.1,.22,trim,sideX*.42,4.25+v*.22,1.13);
+   addBox(.52,.7,.12,armorLight,sideX*.4,4.46,1.17);
+ }
  // Chess rank is communicated through a distinctive crown-like armor crest, not a floating token.
  if(type==='king'||type==='queen'){
    addBox(1.2,.2,.34,trim,0,6.72,0);
