@@ -84,7 +84,7 @@ import * as THREE from 'three';
 const root=document.querySelector('#scene'),toastEl=document.querySelector('#toast');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x101820);scene.fog=new THREE.Fog(0x101820,95,210);
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,650);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;root.appendChild(renderer.domElement);
+const mobileRenderer=matchMedia('(max-width: 700px)').matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);const renderer=new THREE.WebGLRenderer({antialias:!mobileRenderer,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileRenderer?1.15:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileRenderer;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xbacfe0,0x30302a,2.0));
 const sun=new THREE.DirectionalLight(0xffd7a0,3.1);sun.position.set(-35,75,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
 const fill=new THREE.DirectionalLight(0x76a9d2,1.0);fill.position.set(45,35,-50);scene.add(fill);
@@ -558,6 +558,8 @@ function updateCamera(){
   desiredCameraPosition.set(x,camRadius*Math.sin(camPitch),z);
 }
 updateCamera();
+// Start with the camera already in its valid world position; avoid a black first frame from the origin.
+camera.position.copy(desiredCameraPosition);camera.lookAt(cameraTarget);
 let camDragging=false,lastCamX=0,lastCamY=0,pointerId=null;
 renderer.domElement.addEventListener('pointerdown',e=>{
   if(e.button===2 || e.button===1 || e.pointerType==='touch'){
