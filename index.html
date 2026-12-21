@@ -76,7 +76,7 @@ for(const [x,z] of [[-42,0],[42,0],[-32,42],[32,-42]]){cylinder(.28,.36,1.2,red,
 // Detailed battlefield wreckage: broken asphalt, a buckled street eruption, and an overturned car.
 const chippedAsphalt=mat(0x454d4d,.96),roadUnder=mat(0x252b2d,.98),exposedStone=mat(0x77766e,.95),rust=mat(0x754b37,.82,.25),rubber=mat(0x111416,.92),metal=mat(0x626c70,.42,.72),glassShard=new THREE.MeshStandardMaterial({color:0x9dc4c8,roughness:.12,metalness:.25,transparent:true,opacity:.68});
 function makeStreetRupture(x,z){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(1.7);scene.add(g);
  // A dark fractured crater with broken road plates forced upward at different angles.
  cylinder(4.8,5.8,.34,roadUnder,0,.12,0,g,12);
  const slabs=[[-3.3,.48,-.8,.18,1.1],[-1.2,.9,-2.8,-.28,.72],[1.7,.72,-2.4,.34,-.58],[3.1,.58,.1,-.2,.88],[1.1,.9,2.8,.28,-.72],[-2.4,.65,2.3,-.38,.52]];
@@ -87,7 +87,7 @@ function makeStreetRupture(x,z){
  const steam=new THREE.Group();g.add(steam);for(let i=0;i<4;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.65+i*.18,12,10),new THREE.MeshBasicMaterial({color:0x8d9998,transparent:true,opacity:.10-i*.012,depthWrite:false}));puff.position.set(-.8+i*.45,2.3+i*.85,.5);steam.add(puff)}
 }
 function makeOverturnedCar(x,z,rotation=0){
- const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;scene.add(g);
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;g.scale.set(1.65,1.55,1.65);scene.add(g);
  // Roof is crushed against the asphalt; the undercarriage and all four wheels face upward.
  box(6.8,.48,3.25,mat(0x8b4032,.42,.35),0,.72,0,g);
  box(3.65,.22,2.55,mat(0x293238,.55,.55),0,1.08,0,g);
@@ -111,7 +111,7 @@ function makeOverturnedCar(x,z,rotation=0){
  for(let i=0;i<5;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.55+i*.17,12,10),new THREE.MeshBasicMaterial({color:0x9aa3a2,transparent:true,opacity:.15-i*.02,depthWrite:false}));puff.position.set(2.7+i*.25,2.2+i*.82,-.25);g.add(puff)}
 }
 function scatterDebris(x,z){
- const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(1.55);scene.add(g);
  for(let i=0;i<9;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.28+(i%3)*.13,0),i%2?exposedStone:chippedAsphalt);rock.position.set(Math.sin(i*2.1)*2,.16,Math.cos(i*1.7)*1.8);rock.rotation.set(i*.4,i*.8,i*.3);rock.castShadow=true;g.add(rock)}
  const pipe=cylinder(.16,.16,3.2,rust,1.8,.2,.4,g,10);pipe.rotation.z=Math.PI/2;
  for(let i=0;i<3;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry(.42,.9,8),red);cone.position.set(-2+i*.9,.45,2.3);cone.castShadow=true;g.add(cone);cylinder(.5,.5,.12,dark,-2+i*.9,.08,2.3,g,12)}
@@ -119,8 +119,25 @@ function scatterDebris(x,z){
 makeStreetRupture(14,-5);
 makeOverturnedCar(-13,15,-.22);
 scatterDebris(20,23);scatterDebris(-30,-7);
+// Oversized collapsed roadway barrier and chunks of fractured concrete for a deeper, more cinematic street scene.
+function makeCollapsedBarrier(x,z,rotation=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;scene.add(g);
+ const barrierMat=mat(0x626b6b,.94),stripeMat=mat(0xc0a16d,.82);
+ const fallen=box(12,1.1,2.1,barrierMat,0,.58,0,g);fallen.rotation.z=-.12;
+ for(let i=-4;i<=4;i+=2){const stripe=box(.9,1.12,.035,stripeMat,i,.6,1.08,g);stripe.rotation.z=-.12}
+ for(let i=0;i<7;i++){const chunk=new THREE.Mesh(new THREE.DodecahedronGeometry(.55+(i%3)*.25,1),i%2?exposedStone:chippedAsphalt);chunk.position.set(-5+i*1.65,.5+((i*7)%3)*.25,2.1+Math.sin(i)*.8);chunk.rotation.set(i*.3,i*.7,i*.2);chunk.castShadow=true;g.add(chunk)}
+ for(let i=0;i<3;i++){const rebar=cylinder(.07,.07,2.6,rust,-3+i*2,.95,-.8,g,8);rebar.rotation.z=.8;rebar.rotation.x=.4}
+}
+makeCollapsedBarrier(-29,-23,.32);
+makeCollapsedBarrier(29,20,-.45);
+// Large broken road plates and rubble piles around the impact zone.
+for(const [x,z,scale] of [[-27,5,1.5],[27,-19,1.35],[-4,30,1.2]]){
+ const pile=new THREE.Group();pile.position.set(x,0,z);pile.scale.setScalar(scale);scene.add(pile);
+ for(let i=0;i<15;i++){const chunk=new THREE.Mesh(new THREE.DodecahedronGeometry(.55+(i%4)*.22,1),i%2?exposedStone:chippedAsphalt);chunk.position.set(Math.sin(i*2.4)*2.8,.35+(i%3)*.42,Math.cos(i*1.8)*2.5);chunk.rotation.set(i*.5,i*.7,i*.33);chunk.castShadow=true;chunk.receiveShadow=true;pile.add(chunk)}
+ const slab=box(5.5,.55,3.5,chippedAsphalt,0,.65,0,pile);slab.rotation.set(.18,.3,-.25);
+}
 // Additional damaged utility pole and dangling cable across a side lane.
-const snappedPole=new THREE.Group();snappedPole.position.set(31,0,-28);snappedPole.rotation.z=-.72;scene.add(snappedPole);cylinder(.22,.3,8,mat(0x4c4032),0,3.4,0,snappedPole,10);box(2.4,.18,.18,dark,0,6.6,0,snappedPole);for(let i=-1;i<=1;i++)cylinder(.045,.045,1.2,metal,i*.8,7.1,0,snappedPole,8);
+const snappedPole=new THREE.Group();snappedPole.position.set(31,0,-28);snappedPole.rotation.z=-.72;snappedPole.scale.setScalar(1.35);scene.add(snappedPole);cylinder(.22,.3,8,mat(0x4c4032),0,3.4,0,snappedPole,10);box(2.4,.18,.18,dark,0,6.6,0,snappedPole);for(let i=-1;i<=1;i++)cylinder(.045,.045,1.2,metal,i*.8,7.1,0,snappedPole,8);
 const cable=cylinder(.035,.035,13,dark,24,3.2,-24,snappedPole,8);cable.rotation.z=1.2;
 // Decorative trees
 for(const [x,z] of [[-48,-40],[48,-40],[-48,40],[48,40],[-34,48],[34,48]]){cylinder(.35,.5,4,mat(0x594534),x,2,z);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.8,1),mat(0x334d43));crown.position.set(x,5,z);crown.castShadow=true;scene.add(crown)}
