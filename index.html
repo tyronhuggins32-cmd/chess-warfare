@@ -430,30 +430,50 @@ function animate(){
       }
       for(const arm of p.armPivots){
         const swing=Math.sin(gait+(arm.side<0?Math.PI:0));
-        arm.pivot.rotation.x=-.12-swing*.27;
-        arm.pivot.rotation.z=arm.side*.045;
+        // Keep the elbows/forearms slightly forward even at the rear of the swing.
+        arm.pivot.rotation.x=-.38-swing*.2;
+        arm.pivot.rotation.z=arm.side*.075;
       }
       if(t>=1){p.mesh.position.copy(p.walkTo);p.mesh.position.y=0;}
     }else{
       const phase=now*.72+(p.c*1.7+p.r*.8);
-      const settle=1-Math.exp(-delta*4.5);
+      const settle=1-Math.exp(-delta*5.5);
       const idleYaw=p.walkIdleYaw??(p.side==='ivory'?0:Math.PI);
       let yawDelta=((idleYaw-p.mesh.rotation.y+Math.PI*3)%(Math.PI*2))-Math.PI;
       p.mesh.rotation.y+=yawDelta*settle;
+      // Each robot class has its own recognizable idle personality.
+      const style={
+        king:{guard:.68,armSpread:.13,sway:.012,alert:1.0},
+        queen:{guard:.82,armSpread:.2,sway:.022,alert:1.35},
+        rook:{guard:.56,armSpread:.1,sway:.006,alert:.7},
+        bishop:{guard:.74,armSpread:.16,sway:.014,alert:1.1},
+        knight:{guard:.9,armSpread:.23,sway:.028,alert:1.5}
+      }[p.type]||{guard:.72,armSpread:.15,sway:.014,alert:1};
+      const breath=Math.sin(phase*1.25);
+      const shift=Math.sin(phase*.62)*style.sway;
       p.mesh.position.y=.012+Math.sin(phase*1.7)*.009;
-      p.mesh.rotation.z=Math.sin(phase*.8)*.008;
+      p.mesh.rotation.z=Math.sin(phase*.8)*style.sway;
+      p.mesh.rotation.x=Math.sin(phase*.55)*style.sway*.7;
+      // Subtle alternating knee flex and planted-foot weight shift.
       for(const leg of p.legPivots){
-        const targetX=Math.sin(phase*.8+(leg.side<0?.25:0))*.012;
+        const offset=leg.side<0?Math.PI:0;
+        const targetX=Math.sin(phase*.8+offset)*style.sway*.8;
         leg.pivot.rotation.x+=(targetX-leg.pivot.rotation.x)*settle;
-        leg.pivot.rotation.z+=(leg.side*.012-leg.pivot.rotation.z)*settle;
+        leg.pivot.rotation.z+=(leg.side*(.012+shift)-leg.pivot.rotation.z)*settle;
       }
+      // Raise both forearms into a visible forward guard; never leave them dangling behind the torso.
       for(const arm of p.armPivots){
-        const guard=(arm.side<0?-.30:-.22);
-        const targetX=guard+Math.sin(phase*1.15+(arm.side<0?1.1:0))*.035;
-        const targetZ=arm.side*.095+Math.sin(phase*.9+arm.side)*.018;
+        const offset=arm.side<0?Math.PI:0;
+        const asym=arm.side<0?style.armSpread:-style.armSpread*.45;
+        const guard=-style.guard+Math.sin(phase*style.alert+offset)*.045;
+        const targetX=guard;
+        const targetZ=arm.side*(.18+style.armSpread*.35)+asym*.18+Math.sin(phase*.9+offset)*.018;
         arm.pivot.rotation.x+=(targetX-arm.pivot.rotation.x)*settle;
         arm.pivot.rotation.z+=(targetZ-arm.pivot.rotation.z)*settle;
       }
+      // A restrained combat-ready pulse: torso leans in, settles, then resets.
+      const combatPulse=(.5+.5*Math.sin(phase*style.alert))*.012*style.alert;
+      p.mesh.rotation.x+=((-.025-combatPulse)-p.mesh.rotation.x)*settle;
     }
   }
   renderer.render(scene,camera);
