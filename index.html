@@ -253,11 +253,11 @@ function makePiece(type,side,c,r){
    addSphere(sideX*.66,1.02,0,.42,.48,.42,darkJoint);
    addBox(.78,1.22,.78,armor,sideX*.66,1.88,0,.08,0,sideX*.06);
    addBox(.82,.32,.86,trim,sideX*.66,2.2,-.03);
-   addBox(.64,.72,.72,armorLight,sideX*.66,1.56,.04);
+   addSphere(sideX*.66,1.58,.04,.43,.52,.43,armorLight);
    addSphere(sideX*.66,2.54,0,.28,.3,.3,darkJoint);
    addBox(.28,.5,.34,trim,sideX*.66,2.82,0);
    // Heavy angular boots with visible toe plates.
-   addBox(.9,.56,1.48,armorLight,sideX*.68,.34,-.42,-.04,0,sideX*.04);
+   addSphere(sideX*.68,.43,-.38,.48,.42,.76,armorLight);
    // Foot armour is the lowest geometry: no plinth, ring, or pedestal beneath the robot.
    addBox(.88,.13,.72,trim,sideX*.68,.12,-.77);
    addBox(.56,.22,.68,darkJoint,sideX*.68,.13,-.18);
@@ -271,20 +271,19 @@ function makePiece(type,side,c,r){
  }
  // Waist, segmented torso, chest reactor and layered shoulder armor.
  addCyl(.78,1.02,.48,darkJoint,0,2.9,0);
- addBox(1.72,.62,.92,armor,0,3.28,0);
- addBox(2.15,1.48,1.12,armorLight,0,4.12,0);
+ addSphere(0,3.3,0,.88,.42,.62,armor);
+ addSphere(0,4.12,0,1.12,.91,.68,armorLight);
  addBox(1.52,.82,.16,armor,0,4.2,-.59);
  addBox(.78,.72,.12,trim,0,4.37,-.7);
  addSphere(0,4.05,-.79,.3,.34,.12,redCore);
  for(const sideX of [-1,1]){
    addSphere(sideX*1.23,4.66,0,.55,.58,.58,darkJoint);
-   const shoulder=addBox(1.12,1.02,1.12,trim,sideX*1.38,4.8,0,0,0,sideX*.12);
-   shoulder.scale.set(1,1,.92);
-   addBox(.86,.76,.98,armorLight,sideX*1.43,4.94,-.06,0,0,sideX*.12);
+   addSphere(sideX*1.4,4.82,0,.68,.63,.62,trim);
+   addSphere(sideX*1.43,4.94,-.08,.52,.48,.52,armorLight);
    // Upper arm, elbow hinge, forearm guards and articulated hand.
-   addBox(.62,1.02,.66,armor,sideX*1.45,3.9,0,0,0,sideX*.08);
+   addSphere(sideX*1.45,3.9,0,.38,.62,.38,armor);
    addSphere(sideX*1.45,3.32,0,.28,.28,.28,darkJoint);
-   addBox(.72,.96,.76,armorLight,sideX*1.45,2.82,-.03,0,0,sideX*.05);
+   addSphere(sideX*1.45,2.82,-.03,.43,.62,.43,armorLight);
    addBox(.74,.34,.82,trim,sideX*1.45,3.12,-.05);
    addBox(.56,.54,.48,darkJoint,sideX*1.45,2.1,-.02);
    for(let finger=0;finger<3;finger++)addBox(.13,.36,.14,armorLight,sideX*1.45+(finger-1)*.18,1.82,-.12);
@@ -376,6 +375,18 @@ function makePiece(type,side,c,r){
  if(type==='rook'){addBox(1.65,.3,1.25,trim,0,6.58,0);for(let i=-1;i<=1;i++)addBox(.3,.55,.34,armorLight,i*.55,6.95,0)}
  if(type==='bishop'){const crest=new THREE.Mesh(new THREE.ConeGeometry(.38,.95,5),trim);crest.position.set(0,6.92,0);crest.castShadow=true;g.add(crest);addBox(.14,.65,.16,visor,0,5.3,-.64)}
  if(type==='knight'){for(const sideX of [-1,1]){const blade=new THREE.Mesh(new THREE.ConeGeometry(.24,1.45,5),armorLight);blade.position.set(sideX*1.55,5.75,-.1);blade.rotation.z=sideX*.42;blade.castShadow=true;g.add(blade)}}
+ // Smooth contour armor and inset mechanical detailing to break up the block silhouette.
+ for(const sx of [-1,1]){
+   addSphere(sx*.66,2.62,0,.38,.34,.39,trim);
+   addSphere(sx*.66,1.04,-.04,.32,.3,.34,darkJoint);
+   addSphere(sx*.68,.42,-.84,.38,.2,.32,armor);
+   addSphere(sx*1.45,3.34,-.02,.31,.3,.31,trim);
+   addSphere(sx*1.45,2.28,-.02,.3,.34,.3,armor);
+   addCyl(.12,.12,.07,visor,sx*1.4,4.83,-.59,Math.PI/2,0);
+   addCyl(.095,.095,.06,redCore,sx*1.45,2.82,-.45,Math.PI/2,0);
+ }
+ addSphere(0,5.05,0,.52,.34,.48,armorLight);
+ for(const sx of [-1,1])addSphere(sx*.48,5.65,-.35,.24,.35,.28,armorLight);
  // Build articulated limb pivots from the detailed armor meshes while preserving their exact placement.
  const legPivots=[],armPivots=[];
  for(const sx of [-1,1]){
