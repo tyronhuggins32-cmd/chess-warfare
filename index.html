@@ -431,7 +431,7 @@ function animate(){
       for(const arm of p.armPivots){
         const swing=Math.sin(gait+(arm.side<0?Math.PI:0));
         // Keep the elbows/forearms slightly forward even at the rear of the swing.
-        arm.pivot.rotation.x=-.38-swing*.2;
+        arm.pivot.rotation.x=.42+swing*.16;
         arm.pivot.rotation.z=arm.side*.075;
       }
       if(t>=1){p.mesh.position.copy(p.walkTo);p.mesh.position.y=0;}
@@ -465,9 +465,9 @@ function animate(){
       for(const arm of p.armPivots){
         const offset=arm.side<0?Math.PI:0;
         const asym=arm.side<0?style.armSpread:-style.armSpread*.45;
-        const guard=-style.guard+Math.sin(phase*style.alert+offset)*.045;
+        const guard=style.guard+Math.sin(phase*style.alert+offset)*.035;
         const targetX=guard;
-        const targetZ=arm.side*(.18+style.armSpread*.35)+asym*.18+Math.sin(phase*.9+offset)*.018;
+        const targetZ=arm.side*(.08+style.armSpread*.2)+asym*.12+Math.sin(phase*.9+offset)*.012;
         arm.pivot.rotation.x+=(targetX-arm.pivot.rotation.x)*settle;
         arm.pivot.rotation.z+=(targetZ-arm.pivot.rotation.z)*settle;
       }
