@@ -73,6 +73,55 @@ function makeCar(x,z,color,rot=0){const g=new THREE.Group();scene.add(g);g.posit
 makeCar(-47,-27,0x536c78,.08);makeCar(47,25,0x8c5141,Math.PI);makeCar(-47,25,0x777b70,.04);
 for(const [x,z] of [[-44,-10],[44,8],[-44,11],[44,-13]]){box(2.1,1.4,1.6,mat(0x6b5139),x,.7,z);for(let k=-1;k<=1;k++)box(.12,1.45,.08,dark,x+k*.65,.72,z+.82)}
 for(const [x,z] of [[-42,0],[42,0],[-32,42],[32,-42]]){cylinder(.28,.36,1.2,red,x,.6,z);cylinder(.08,.08,.35,ivory,x,1.35,z)}
+// Detailed battlefield wreckage: broken asphalt, a buckled street eruption, and an overturned car.
+const chippedAsphalt=mat(0x454d4d,.96),roadUnder=mat(0x252b2d,.98),exposedStone=mat(0x77766e,.95),rust=mat(0x754b37,.82,.25),rubber=mat(0x111416,.92),metal=mat(0x626c70,.42,.72),glassShard=new THREE.MeshStandardMaterial({color:0x9dc4c8,roughness:.12,metalness:.25,transparent:true,opacity:.68});
+function makeStreetRupture(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ // A dark fractured crater with broken road plates forced upward at different angles.
+ cylinder(4.8,5.8,.34,roadUnder,0,.12,0,g,12);
+ const slabs=[[-3.3,.48,-.8,.18,1.1],[-1.2,.9,-2.8,-.28,.72],[1.7,.72,-2.4,.34,-.58],[3.1,.58,.1,-.2,.88],[1.1,.9,2.8,.28,-.72],[-2.4,.65,2.3,-.38,.52]];
+ for(let i=0;i<slabs.length;i++){const [sx,sy,sz,rx,rz]=slabs[i];const s=box(2.5+((i%2)*.8),.55,3.1,chippedAsphalt,sx,sy,sz,g);s.rotation.set(rx,.12*i,rz);const edge=box(2.1,.18,2.7,exposedStone,sx,sy-.24,sz,g);edge.rotation.copy(s.rotation)}
+ // Raised split in the roadway, with exposed aggregate and bent reinforcement rods.
+ for(let i=0;i<5;i++){const rebar=cylinder(.055,.055,3.4,rust,-2.4+i*1.1,1.1,-.3+(i%2)*.8,g,8);rebar.rotation.z=(i%2?-.55:.65);rebar.rotation.x=.25}
+ for(let i=0;i<12;i++){const a=i*2.4;const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+(i%3)*.16,0),i%2?exposedStone:chippedAsphalt);rock.position.set(Math.cos(a)*5,.25,Math.sin(a)*4.6);rock.rotation.set(a,.6*a,.3*a);rock.castShadow=true;g.add(rock)}
+ const steam=new THREE.Group();g.add(steam);for(let i=0;i<4;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.65+i*.18,12,10),new THREE.MeshBasicMaterial({color:0x8d9998,transparent:true,opacity:.10-i*.012,depthWrite:false}));puff.position.set(-.8+i*.45,2.3+i*.85,.5);steam.add(puff)}
+}
+function makeOverturnedCar(x,z,rotation=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;scene.add(g);
+ // Roof is crushed against the asphalt; the undercarriage and all four wheels face upward.
+ box(6.8,.48,3.25,mat(0x8b4032,.42,.35),0,.72,0,g);
+ box(3.65,.22,2.55,mat(0x293238,.55,.55),0,1.08,0,g);
+ box(3.45,.18,2.35,mat(0x3d484c,.45,.65),0,1.22,0,g);
+ // Exposed chassis, exhaust, suspension and axle details.
+ box(4.8,.2,.38,metal,0,1.4,0,g);cylinder(.13,.13,4.8,metal,0,1.32,0,g,10).rotation.z=Math.PI/2;
+ for(const wx of [-2.25,2.25])for(const wz of [-1.78,1.78]){
+   const tire=cylinder(.72,.72,.48,rubber,wx,1.82,wz,g,20);tire.rotation.z=Math.PI/2;
+   const rim=cylinder(.39,.39,.51,metal,wx,1.82,wz,g,16);rim.rotation.z=Math.PI/2;
+   const hub=cylinder(.16,.16,.53,dark,wx,1.82,wz,g,12);hub.rotation.z=Math.PI/2;
+   for(let k=0;k<8;k++){const a=k*Math.PI/4;const spoke=box(.07,.07,.48,mat(0x9aa3a4,.35,.8),wx,1.82+Math.cos(a)*.22,wz+Math.sin(a)*.22,g);spoke.rotation.x=a}
+ }
+ // Bent bumpers, torn panels, broken lamps and cracked glass.
+ box(7,.22,.3,metal,0,1.05,-1.72,g);box(6.4,.18,.28,mat(0x343b3e,.5,.65),.25,1.16,1.72,g);
+ for(const side of [-1,1]){const window=box(2.15,.08,1.25,glassShard,side*.05,.98,side*1.18,g);window.rotation.x=side*.18;const shard= new THREE.Mesh(new THREE.TetrahedronGeometry(.48),glassShard);shard.position.set(side*2.8,1.05,.2);shard.rotation.set(.4,.7,.3);g.add(shard)}
+ for(const [hx,hz] of [[-2.85,0],[2.85,0]]){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,12,8),mat(0xffd18b,.2));lamp.position.set(hx,.88,hz);g.add(lamp)}
+ // Scattered glass, broken mirror, and loose bodywork around the wreck.
+ for(let i=0;i<11;i++){const shard=new THREE.Mesh(new THREE.TetrahedronGeometry(.16+(i%3)*.1),glassShard);shard.position.set((i-5)*.85,.08+(i%2)*.05,2.7+Math.sin(i*2)*1.1);shard.rotation.set(i*.7,i*.4,i*.9);g.add(shard)}
+ const panel=box(1.35,.12,.72,mat(0x9a5140,.5,.25),4.1,.22,-1.1,g);panel.rotation.z=.42;panel.rotation.y=.35;
+ // Small smoke plume rising from the damaged engine bay.
+ for(let i=0;i<5;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.55+i*.17,12,10),new THREE.MeshBasicMaterial({color:0x9aa3a2,transparent:true,opacity:.15-i*.02,depthWrite:false}));puff.position.set(2.7+i*.25,2.2+i*.82,-.25);g.add(puff)}
+}
+function scatterDebris(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ for(let i=0;i<9;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.28+(i%3)*.13,0),i%2?exposedStone:chippedAsphalt);rock.position.set(Math.sin(i*2.1)*2,.16,Math.cos(i*1.7)*1.8);rock.rotation.set(i*.4,i*.8,i*.3);rock.castShadow=true;g.add(rock)}
+ const pipe=cylinder(.16,.16,3.2,rust,1.8,.2,.4,g,10);pipe.rotation.z=Math.PI/2;
+ for(let i=0;i<3;i++){const cone=new THREE.Mesh(new THREE.ConeGeometry(.42,.9,8),red);cone.position.set(-2+i*.9,.45,2.3);cone.castShadow=true;g.add(cone);cylinder(.5,.5,.12,dark,-2+i*.9,.08,2.3,g,12)}
+}
+makeStreetRupture(14,-5);
+makeOverturnedCar(-13,15,-.22);
+scatterDebris(20,23);scatterDebris(-30,-7);
+// Additional damaged utility pole and dangling cable across a side lane.
+const snappedPole=new THREE.Group();snappedPole.position.set(31,0,-28);snappedPole.rotation.z=-.72;scene.add(snappedPole);cylinder(.22,.3,8,mat(0x4c4032),0,3.4,0,snappedPole,10);box(2.4,.18,.18,dark,0,6.6,0,snappedPole);for(let i=-1;i<=1;i++)cylinder(.045,.045,1.2,metal,i*.8,7.1,0,snappedPole,8);
+const cable=cylinder(.035,.035,13,dark,24,3.2,-24,snappedPole,8);cable.rotation.z=1.2;
 // Decorative trees
 for(const [x,z] of [[-48,-40],[48,-40],[-48,40],[48,40],[-34,48],[34,48]]){cylinder(.35,.5,4,mat(0x594534),x,2,z);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.8,1),mat(0x334d43));crown.position.set(x,5,z);crown.castShadow=true;scene.add(crown)}
 const boardSize=12,offset=-42;
