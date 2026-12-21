@@ -411,20 +411,70 @@ const arenaTop=new THREE.Mesh(new THREE.CylinderGeometry(24.6,24.6,.12,64),mat(0
 const arenaRing=new THREE.Mesh(new THREE.TorusGeometry(24.8,.24,12,96),mat(0x68c7df,.25,.8));arenaRing.rotation.x=Math.PI/2;arenaRing.position.y=.02;duelArena.add(arenaRing);
 for(let n=0;n<8;n++){const a=n*Math.PI/4;const post=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,9,10),mat(0x4c5963,.4,.7));post.position.set(Math.cos(a)*22,4.4,Math.sin(a)*22);duelArena.add(post)}
 const arenaLights=[];
-for(let n=0;n<4;n++){const light=new THREE.SpotLight(n%2?0x6cbfe8:0xffc77c,0,90,Math.PI/5,.45,1.5);light.position.set((n<2?-1:1)*27,35,(n%2?-1:1)*27);light.target.position.set(0,0,0);duelArena.add(light,light.target);arenaLights.push(light)}
+for(let n=0;n<4;n++){
+ const light=new THREE.SpotLight(n%2?0x6cbfe8:0xffc77c,0,100,Math.PI/5,.5,1.4);
+ light.position.set((n<2?-1:1)*24,32,(n%2?-1:1)*24);
+ light.target.position.set(0,0,0);duelArena.add(light,light.target);arenaLights.push(light);
+}
+// A fully dressed 3D combat platform: layered floor, illuminated lane rings,
+// armored cage panels, structural braces, corner lights and surface hardware.
+const arenaDark=mat(0x111a22,.42,.82),arenaSteel=mat(0x697983,.32,.82),arenaGlow=new THREE.MeshStandardMaterial({color:0x4bc9e8,emissive:0x08718d,emissiveIntensity:2.2,metalness:.55,roughness:.25});
+const arenaInner=new THREE.Mesh(new THREE.CylinderGeometry(18.8,19.4,.16,64),mat(0x202b33,.48,.7));arenaInner.position.y=.04;duelArena.add(arenaInner);
+for(const radius of [7,12,18.7,23.5]){const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.075,8,128),radius===18.7?arenaGlow:arenaSteel);ring.rotation.x=Math.PI/2;ring.position.y=.145;duelArena.add(ring)}
+for(let i=0;i<32;i++){
+ const a=i*Math.PI/16,x=Math.cos(a)*18.9,z=Math.sin(a)*18.9;
+ const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.08,8),arenaSteel);bolt.position.set(x,.16,z);duelArena.add(bolt);
+ const stripe=new THREE.Mesh(new THREE.BoxGeometry(.22,.035,2.2),arenaDark);stripe.position.set(Math.cos(a)*12,.145,Math.sin(a)*12);stripe.rotation.y=-a;duelArena.add(stripe);
+}
+for(let n=0;n<8;n++){
+ const a=n*Math.PI/4,x=Math.cos(a)*22,z=Math.sin(a)*22;
+ const post=new THREE.Mesh(new THREE.CylinderGeometry(.28,.42,10,12),arenaSteel);post.position.set(x,4.9,z);post.castShadow=true;duelArena.add(post);
+ const cap=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.32,12),arenaGlow);cap.position.set(x,9.9,z);duelArena.add(cap);
+ for(let y=1.4;y<9;y+=2.2){const brace=new THREE.Mesh(new THREE.BoxGeometry(.2,.16,44),arenaDark);brace.position.set(0,y,0);brace.rotation.y=a;duelArena.add(brace)}
+}
+for(let y of [1.5,4.8,8.2]){
+ const rail=new THREE.Mesh(new THREE.TorusGeometry(22,.18,10,96),arenaSteel);rail.rotation.x=Math.PI/2;rail.position.y=y;duelArena.add(rail);
+}
+const cage=new THREE.Mesh(new THREE.CylinderGeometry(22,22,7.2,64,1,true),new THREE.MeshStandardMaterial({color:0x42606d,metalness:.55,roughness:.38,transparent:true,opacity:.22,side:THREE.DoubleSide}));cage.position.y=4.8;duelArena.add(cage);
+for(let n=0;n<4;n++){const beam=new THREE.Mesh(new THREE.BoxGeometry(1.2,.22,36),arenaDark);beam.position.set(0,11,0);beam.rotation.y=n*Math.PI/4;duelArena.add(beam)}
 function enterInspection(robot){
- if(inspectionMode)return;inspectionMode=true;selectedRobot=robot;
+ if(inspectionMode)return;
+ inspectionMode=true;selectedRobot=robot;
  const flash=document.querySelector('#battleFlash');flash.classList.add('active');
  setTimeout(()=>{
-  street.visible=false;ground.visible=false;walk.visible=false;duelArena.visible=true;
-  const center=robot.mesh.position.clone();duelArena.position.set(center.x,0,center.z);
-  cameraTarget.set(center.x,3.1,center.z);
-  desiredCameraPosition.set(center.x+31,20,center.z+38);
+  const enemySide=robot.side==='ivory'?'onyx':'ivory';
+  const opponent=pieces.filter(p=>p.side===enemySide).sort((a,b)=>a.mesh.position.distanceToSquared(robot.mesh.position)-b.mesh.position.distanceToSquared(robot.mesh.position))[0];
+  if(!opponent){flash.classList.remove('active');inspectionMode=false;return}
+  // Keep exactly two combatants. Every other robot is removed from the rendered battle.
+  for(const p of pieces){if(p!==robot&&p!==opponent){p.mesh.visible=false;scene.remove(p.mesh)}}
+  // Clear the city set from view so the arena becomes a separate, self-contained 3D location.
+  for(const obj of [...scene.children]){
+   if(obj===duelArena||obj.isLight||obj===robot.mesh||obj===opponent.mesh)continue;
+   obj.visible=false;
+  }
+  duelArena.visible=true;
+  const center=robot.mesh.position.clone();
+  duelArena.position.set(center.x,0,center.z);
+  // Place the selected robot in the foreground and its opponent directly opposite.
+  robot.mesh.position.set(center.x,0,center.z+9);
+  opponent.mesh.position.set(center.x,0,center.z-9);
+  robot.mesh.rotation.set(0,0,0);opponent.mesh.rotation.set(0,Math.PI,0);
+  robot.walkProgress=1;opponent.walkProgress=1;
+  for(const p of [robot,opponent]){
+   p.mesh.position.y=0;
+   for(const limb of p.legPivots)p.limb?.pivot?.rotation.set(0,0,0);
+   for(const limb of p.armPivots)limb.pivot.rotation.set(.72,0,limb.side*.1);
+  }
+  // Close over-the-shoulder / second-person battle framing, following the selected fighter.
+  camera.fov=43;camera.updateProjectionMatrix();
+  cameraTarget.set(center.x,4.1,center.z-1.2);
+  desiredCameraPosition.set(center.x+7.2,10.5,center.z+20.5);
   camera.position.copy(desiredCameraPosition);camera.lookAt(cameraTarget);
-  scene.background=new THREE.Color(0x05090e);scene.fog=new THREE.Fog(0x05090e,55,135);
-  arenaLights.forEach(l=>l.intensity=420);
+  camDragging=false;
+  scene.background=new THREE.Color(0x05090e);scene.fog=new THREE.Fog(0x05090e,38,92);
+  arenaLights.forEach(l=>l.intensity=520);
   flash.classList.remove('active');
- },220);
+ },260);
 }
 renderer.domElement.addEventListener('pointerdown',e=>{
  if(inspectionMode)return;
