@@ -49,7 +49,7 @@ scene.add(new THREE.HemisphereLight(0xbacfe0,0x30302a,2.0));
 const sun=new THREE.DirectionalLight(0xffd7a0,3.1);sun.position.set(-35,75,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
 const fill=new THREE.DirectionalLight(0x76a9d2,1.0);fill.position.set(45,35,-50);scene.add(fill);
 const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
-const asphalt=mat(0x30383b),sidewalk=mat(0x777a76),concrete=mat(0x515b5e),dark=mat(0x171e24),gold=mat(0xc69a5b,.34,.65),ivory=mat(0xe6dfce,.34,.22),onyx=mat(0x202a35,.3,.45),glass= new THREE.MeshStandardMaterial({color:0x5d8b9b,roughness:.2,metalness:.5,transparent:true,opacity:.55}),lineMat=mat(0xb5b6a7,.8),red=mat(0x9d4d3f);
+const asphalt=mat(0x777875),sidewalk=mat(0x777a76),concrete=mat(0x515b5e),dark=mat(0x171e24),gold=mat(0xc69a5b,.34,.65),ivory=mat(0xe6dfce,.34,.22),onyx=mat(0x202a35,.3,.45),glass= new THREE.MeshStandardMaterial({color:0x5d8b9b,roughness:.2,metalness:.5,transparent:true,opacity:.55}),lineMat=mat(0xb5b6a7,.8),red=mat(0x9d4d3f);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),mat(0x151c20));ground.rotation.x=-Math.PI/2;ground.position.y=-.22;ground.receiveShadow=true;scene.add(ground);
 const street=new THREE.Mesh(new THREE.PlaneGeometry(100,110),asphalt);street.rotation.x=-Math.PI/2;street.position.y=0;street.receiveShadow=true;scene.add(street);
 const curb=new THREE.Mesh(new THREE.BoxGeometry(104,.42,114),concrete);curb.position.y=-.22;scene.add(curb); // hidden under the street surface
@@ -74,7 +74,7 @@ makeCar(-47,-27,0x536c78,.08);makeCar(47,25,0x8c5141,Math.PI);makeCar(-47,25,0x7
 for(const [x,z] of [[-44,-10],[44,8],[-44,11],[44,-13]]){box(2.1,1.4,1.6,mat(0x6b5139),x,.7,z);for(let k=-1;k<=1;k++)box(.12,1.45,.08,dark,x+k*.65,.72,z+.82)}
 for(const [x,z] of [[-42,0],[42,0],[-32,42],[32,-42]]){cylinder(.28,.36,1.2,red,x,.6,z);cylinder(.08,.08,.35,ivory,x,1.35,z)}
 // Detailed battlefield wreckage: broken asphalt, a buckled street eruption, and an overturned car.
-const chippedAsphalt=mat(0x454d4d,.96),roadUnder=mat(0x252b2d,.98),exposedStone=mat(0x77766e,.95),rust=mat(0x754b37,.82,.25),rubber=mat(0x111416,.92),metal=mat(0x626c70,.42,.72),glassShard=new THREE.MeshStandardMaterial({color:0x9dc4c8,roughness:.12,metalness:.25,transparent:true,opacity:.68});
+const chippedAsphalt=mat(0x666762,.98),roadUnder=mat(0x393b39,.98),exposedStone=mat(0x96958c,.98),rust=mat(0x66635d,.9,.15),rubber=mat(0x111416,.92),metal=mat(0x626c70,.42,.72),glassShard=new THREE.MeshStandardMaterial({color:0x9dc4c8,roughness:.12,metalness:.25,transparent:true,opacity:.68});
 function makeStreetRupture(x,z){
  const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(1.7);scene.add(g);
  // A dark fractured crater with broken road plates forced upward at different angles.
@@ -89,7 +89,7 @@ function makeStreetRupture(x,z){
 function makeOverturnedCar(x,z,rotation=0){
  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;g.scale.set(1.65,1.55,1.65);scene.add(g);
  // Roof is crushed against the asphalt; the undercarriage and all four wheels face upward.
- box(6.8,.48,3.25,mat(0x8b4032,.42,.35),0,.72,0,g);
+ box(6.8,.48,3.25,mat(0x666966,.72,.25),0,.72,0,g);
  box(3.65,.22,2.55,mat(0x293238,.55,.55),0,1.08,0,g);
  box(3.45,.18,2.35,mat(0x3d484c,.45,.65),0,1.22,0,g);
  // Exposed chassis, exhaust, suspension and axle details.
@@ -106,7 +106,7 @@ function makeOverturnedCar(x,z,rotation=0){
  for(const [hx,hz] of [[-2.85,0],[2.85,0]]){const lamp=new THREE.Mesh(new THREE.SphereGeometry(.22,12,8),mat(0xffd18b,.2));lamp.position.set(hx,.88,hz);g.add(lamp)}
  // Scattered glass, broken mirror, and loose bodywork around the wreck.
  for(let i=0;i<11;i++){const shard=new THREE.Mesh(new THREE.TetrahedronGeometry(.16+(i%3)*.1),glassShard);shard.position.set((i-5)*.85,.08+(i%2)*.05,2.7+Math.sin(i*2)*1.1);shard.rotation.set(i*.7,i*.4,i*.9);g.add(shard)}
- const panel=box(1.35,.12,.72,mat(0x9a5140,.5,.25),4.1,.22,-1.1,g);panel.rotation.z=.42;panel.rotation.y=.35;
+ const panel=box(1.35,.12,.72,mat(0x777973,.75,.2),4.1,.22,-1.1,g);panel.rotation.z=.42;panel.rotation.y=.35;
  // Small smoke plume rising from the damaged engine bay.
  for(let i=0;i<5;i++){const puff=new THREE.Mesh(new THREE.SphereGeometry(.55+i*.17,12,10),new THREE.MeshBasicMaterial({color:0x9aa3a2,transparent:true,opacity:.15-i*.02,depthWrite:false}));puff.position.set(2.7+i*.25,2.2+i*.82,-.25);g.add(puff)}
 }
@@ -122,7 +122,7 @@ scatterDebris(20,23);scatterDebris(-30,-7);
 // Oversized collapsed roadway barrier and chunks of fractured concrete for a deeper, more cinematic street scene.
 function makeCollapsedBarrier(x,z,rotation=0){
  const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;scene.add(g);
- const barrierMat=mat(0x626b6b,.94),stripeMat=mat(0xc0a16d,.82);
+ const barrierMat=mat(0x777973,.98),stripeMat=mat(0x8d8b82,.95);
  const fallen=box(12,1.1,2.1,barrierMat,0,.58,0,g);fallen.rotation.z=-.12;
  for(let i=-4;i<=4;i+=2){const stripe=box(.9,1.12,.035,stripeMat,i,.6,1.08,g);stripe.rotation.z=-.12}
  for(let i=0;i<7;i++){const chunk=new THREE.Mesh(new THREE.DodecahedronGeometry(.55+(i%3)*.25,1),i%2?exposedStone:chippedAsphalt);chunk.position.set(-5+i*1.65,.5+((i*7)%3)*.25,2.1+Math.sin(i)*.8);chunk.rotation.set(i*.3,i*.7,i*.2);chunk.castShadow=true;g.add(chunk)}
@@ -139,6 +139,61 @@ for(const [x,z,scale] of [[-27,5,1.5],[27,-19,1.35],[-4,30,1.2]]){
 // Additional damaged utility pole and dangling cable across a side lane.
 const snappedPole=new THREE.Group();snappedPole.position.set(31,0,-28);snappedPole.rotation.z=-.72;snappedPole.scale.setScalar(1.35);scene.add(snappedPole);cylinder(.22,.3,8,mat(0x4c4032),0,3.4,0,snappedPole,10);box(2.4,.18,.18,dark,0,6.6,0,snappedPole);for(let i=-1;i<=1;i++)cylinder(.045,.045,1.2,metal,i*.8,7.1,0,snappedPole,8);
 const cable=cylinder(.035,.035,13,dark,24,3.2,-24,snappedPole,8);cable.rotation.z=1.2;
+// Ruined-city diorama layer inspired by the reference: dusty grey terrain, broken masonry, trenches and shattered wall lines.
+const ashDust=mat(0x85847c,.99),darkAsh=mat(0x4a4b47,1),wallStone=mat(0x777873,.98),wallEdge=mat(0xa09f96,.98),agedConcrete=mat(0x686a66,.98),rebarGrey=mat(0x494b49,.72,.35);
+function makeBrokenWall(x,z,length,rotation=0,seed=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;scene.add(g);
+ const count=Math.ceil(length/1.5);
+ for(let i=0;i<count;i++){
+   const px=-length/2+i*(length/count),height=1.2+((i*7+seed*3)%5)*.42;
+   const block=box(1.25+((i+seed)%3)*.18,height,.62,wallStone,px,height/2,((i%3)-1)*.09,g);
+   block.rotation.z=((i+seed)%4-1.5)*.08;block.rotation.y=((i%2)-.5)*.12;
+   if(i%3!==1){const cap= new THREE.Mesh(new THREE.DodecahedronGeometry(.42+(i%2)*.12,0),wallEdge);cap.position.set(px,height+.12,0);cap.scale.set(1.3,.55,.9);cap.castShadow=true;g.add(cap)}
+   if(i%4===0){const broken=box(.38,.65,.78,agedConcrete,px+.35,height+.18,.05,g);broken.rotation.z=.48}
+ }
+ // Jagged broken end posts and exposed bent steel.
+ for(const end of [-1,1]){const post=cylinder(.22,.3,2.1,wallEdge,end*length/2,.9,0,g,6);post.rotation.z=end*.14;for(let j=0;j<2;j++){const rod=cylinder(.045,.045,1.6,rebarGrey,end*length/2+(j-.5)*.25,1.9,.12,g,7);rod.rotation.z=.6+end*.25}}
+}
+function makeRubbleField(x,z,rx,rz,seed=0){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const mound=new THREE.Mesh(new THREE.CylinderGeometry(rx*.72,rx,1.15,9,2),darkAsh);mound.position.y=.3;mound.scale.z=rz/rx;mound.rotation.y=seed*.7;mound.castShadow=true;mound.receiveShadow=true;g.add(mound);
+ for(let i=0;i<54;i++){
+   const a=i*2.399+seed,rad=.25+((i*17+seed*11)%100)/100*.92;
+   const size=.18+((i*13+seed*7)%10)/10*.52;
+   const chunk=new THREE.Mesh(new THREE.DodecahedronGeometry(size,0),i%4===0?wallEdge:(i%3===0?darkAsh:ashDust));
+   chunk.position.set(Math.cos(a)*rx*rad,.12+((i*5)%8)*.075,Math.sin(a)*rz*rad);
+   chunk.rotation.set(i*.31,i*.77,i*.23);chunk.scale.y=.45+((i+seed)%4)*.18;chunk.castShadow=true;chunk.receiveShadow=true;g.add(chunk);
+ }
+ for(let i=0;i<7;i++){const slab=box(.55+((i+seed)%3)*.55,.16,.35+((i*3)%4)*.3,wallStone,Math.sin(i*3+seed)*rx*.65,.16,Math.cos(i*2.4+seed)*rz*.65,g);slab.rotation.y=i*.75;slab.rotation.z=(i%3-1)*.22}
+}
+function makeRuinedFoundation(x,z,w,d,rotation=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rotation;scene.add(g);
+ const pad=box(w,.22,d,agedConcrete,0,.04,0,g);pad.rotation.x=.008;
+ // Low broken foundation perimeter, deliberately open on two sides like a ruined block.
+ makeBrokenWallLocal(g,w*.82,-d*.42,w*.8,0,2);
+ makeBrokenWallLocal(g,-w*.43,0,d*.78,Math.PI/2,4);
+ makeBrokenWallLocal(g,w*.4,d*.38,w*.72,0,5);
+ for(let i=0;i<28;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.2+(i%4)*.11,0),i%2?ashDust:wallStone);rock.position.set((Math.sin(i*2.1))*w*.42,.2,Math.cos(i*1.7)*d*.4);rock.rotation.set(i*.4,i*.7,i*.2);rock.castShadow=true;g.add(rock)}
+}
+function makeBrokenWallLocal(parent,x,z,length,rotation,seed){
+ const group=new THREE.Group();group.position.set(x,.05,z);group.rotation.y=rotation;parent.add(group);
+ const n=Math.ceil(length/1.4);for(let i=0;i<n;i++){const h=.7+((i*5+seed)%4)*.38;const b=box(1.2,h,.55,wallStone,-length/2+i*length/n,h/2,0,group);b.rotation.z=(i%3-1)*.1;if(i%2===0){const cap=new THREE.Mesh(new THREE.DodecahedronGeometry(.38,0),wallEdge);cap.position.set(-length/2+i*length/n,h+.08,0);cap.scale.set(1.3,.6,1);cap.castShadow=true;group.add(cap)}}
+}
+// Broken perimeter walls, ruined building footprints and rubble islands create the dense tabletop-warzone look.
+makeBrokenWall(-27,-34,18,.22,1);
+makeBrokenWall(21,-27,14,-.48,3);
+makeBrokenWall(-25,24,17,.68,4);
+makeBrokenWall(28,31,13,-.3,7);
+makeBrokenWall(-2,-17,11,.18,8);
+makeBrokenWall(7,19,9,-.62,9);
+makeRubbleField(-31,-13,7,5,2);
+makeRubbleField(31,-8,6,7,5);
+makeRubbleField(-28,12,7,6,8);
+makeRubbleField(27,10,8,5,11);
+makeRubbleField(-8,30,7,4,13);
+makeRubbleField(10,-31,6,5,17);
+makeRuinedFoundation(-38,0,9,10,.18);
+makeRuinedFoundation(38,-30,10,9,-.35);
 // Decorative trees
 for(const [x,z] of [[-48,-40],[48,-40],[-48,40],[48,40],[-34,48],[34,48]]){cylinder(.35,.5,4,mat(0x594534),x,2,z);const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.8,1),mat(0x334d43));crown.position.set(x,5,z);crown.castShadow=true;scene.add(crown)}
 const boardSize=12,offset=-42;
