@@ -52,7 +52,7 @@ const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughn
 const asphalt=mat(0x30383b),sidewalk=mat(0x777a76),concrete=mat(0x515b5e),dark=mat(0x171e24),gold=mat(0xc69a5b,.34,.65),ivory=mat(0xe6dfce,.34,.22),onyx=mat(0x202a35,.3,.45),glass= new THREE.MeshStandardMaterial({color:0x5d8b9b,roughness:.2,metalness:.5,transparent:true,opacity:.55}),lineMat=mat(0xb5b6a7,.8),red=mat(0x9d4d3f);
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(260,260),mat(0x151c20));ground.rotation.x=-Math.PI/2;ground.position.y=-.22;ground.receiveShadow=true;scene.add(ground);
 const street=new THREE.Mesh(new THREE.PlaneGeometry(84,84),asphalt);street.rotation.x=-Math.PI/2;street.position.y=0;street.receiveShadow=true;scene.add(street);
-const curb=new THREE.Mesh(new THREE.BoxGeometry(88,.42,88),concrete);curb.position.y=-.05;scene.add(curb); // hidden under the street surface
+const curb=new THREE.Mesh(new THREE.BoxGeometry(88,.42,88),concrete);curb.position.y=-.22;scene.add(curb); // hidden under the street surface
 const walk=new THREE.Mesh(new THREE.RingGeometry(42,51,4,1,Math.PI/4),sidewalk);walk.rotation.x=-Math.PI/2;walk.position.y=-.04;walk.receiveShadow=true;scene.add(walk);
 const roadMark=new THREE.Group();scene.add(roadMark);
 function box(w,h,d,material,x,y,z,group=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m}
