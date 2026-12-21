@@ -462,7 +462,7 @@ function enterInspection(robot){
   robot.walkProgress=1;opponent.walkProgress=1;
   for(const p of [robot,opponent]){
    p.mesh.position.y=0;
-   for(const limb of p.legPivots)p.limb?.pivot?.rotation.set(0,0,0);
+   for(const limb of p.legPivots)limb.pivot.rotation.set(0,0,0);
    for(const limb of p.armPivots)limb.pivot.rotation.set(.72,0,limb.side*.1);
   }
   // Close over-the-shoulder / second-person battle framing, following the selected fighter.
@@ -526,6 +526,11 @@ function animate(){
   requestAnimationFrame(animate);
   const delta=Math.min(cameraClock.getDelta(),.05);
   const smooth=1-Math.exp(-7*delta);
+  if(inspectionMode&&selectedRobot){
+    const fighter=selectedRobot.mesh.position;
+    cameraTarget.set(fighter.x,4.1,fighter.z-10.2);
+    desiredCameraPosition.set(fighter.x+7.2,10.5,fighter.z+11.5);
+  }
   camera.position.lerp(desiredCameraPosition,smooth);
   camera.lookAt(cameraTarget);
   const now=performance.now()*.001;
