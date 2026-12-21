@@ -241,7 +241,7 @@ function updateCamera(){
 updateCamera();
 let camDragging=false,lastCamX=0,lastCamY=0,pointerId=null;
 renderer.domElement.addEventListener('pointerdown',e=>{
-  if(e.button===2 || e.button===1 || (e.pointerType==='touch' && !selected)){
+  if(e.button===2 || e.button===1 || e.pointerType==='touch'){
     camDragging=true;lastCamX=e.clientX;lastCamY=e.clientY;pointerId=e.pointerId;
     renderer.domElement.setPointerCapture?.(e.pointerId);
   }
@@ -249,7 +249,7 @@ renderer.domElement.addEventListener('pointerdown',e=>{
 renderer.domElement.addEventListener('pointermove',e=>{
   if(!camDragging || (pointerId!==null && e.pointerId!==pointerId))return;
   const dx=e.clientX-lastCamX,dy=e.clientY-lastCamY;
-  camYaw=THREE.MathUtils.clamp(camYaw-dx*.0045,-1.28,1.28);
+  camYaw=THREE.MathUtils.clamp(camYaw-dx*.0045,-1.56,1.56);
   camPitch=THREE.MathUtils.clamp(camPitch+dy*.0035,MIN_Y,MAX_Y);
   lastCamX=e.clientX;lastCamY=e.clientY;updateCamera();
 });
