@@ -613,6 +613,10 @@ function animate(){
       }
       if(p.collisionBounce>0)p.collisionBounce=Math.max(0,p.collisionBounce-delta);
       const action=p.action,ap=action?Math.min(1,(now-action.start)/action.duration):1,pulse=action?Math.sin(Math.PI*ap):0;if(action&&ap>=1)p.action=null;
+      // Keep all battle-animation values local to this fighter; undefined sway/recoil
+      // values previously stopped the render loop as soon as battle mode began.
+      const recoil=p.collisionBounce||0;
+      const sway=Math.sin(phase*.62)*.028;
       let lift=0,lean=0,armAction=0,legAction=0,swordSwing=0;
       if(action&&action.type==='jump'){lift=2.35*pulse;armAction=-.72*pulse;legAction=.58*pulse}
       if(action&&action.type==='strong'){lean=-.28*pulse;armAction=-1.25*pulse;swordSwing=-1.12*pulse}
@@ -629,8 +633,8 @@ function animate(){
       }
       for(const limb of p.armPivots){
         const phaseOffset=limb.side<0?Math.PI:0;
-        limb.pivot.rotation.x=.48+Math.sin(phase*1.55+phaseOffset)*.19+recoil*.42+armAction*(limb.side===1?1:.25);if(limb.side===1)limb.pivot.rotation.z+=swordSwing;
-        limb.pivot.rotation.z=limb.side*(.11+Math.sin(phase*1.1+phaseOffset)*.055);
+        limb.pivot.rotation.x=.48+Math.sin(phase*1.55+phaseOffset)*.19+recoil*.42+armAction*(limb.side===1?1:.25);
+        limb.pivot.rotation.z=limb.side*(.11+Math.sin(phase*1.1+phaseOffset)*.055)+(limb.side===1?swordSwing:0);
       }
       continue;
     }
