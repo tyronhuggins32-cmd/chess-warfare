@@ -58,9 +58,15 @@
 .hud,.topbar,.help,#howToPlay{display:none!important}
 #battleFlash{position:fixed;inset:0;z-index:99;background:#000;opacity:0;pointer-events:none;transition:opacity .16s ease}
 #battleFlash.active{opacity:1}
+#battleJoystick{position:fixed;z-index:20;left:clamp(18px,5vw,54px);bottom:clamp(22px,6vh,58px);width:142px;height:142px;display:none;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;pointer-events:auto}
+#battleJoystick.active{display:flex}
+.joystick-base{width:126px;height:126px;border-radius:50%;border:2px solid #91a8b5a8;background:radial-gradient(circle at 38% 30%,#657984a8,#1b2933e8 68%,#080f16f5);box-shadow:inset 0 4px 15px #0009,0 0 24px #0008,0 0 0 5px #b5c7d01c;display:grid;place-items:center}
+.joystick-knob{width:54px;height:54px;border-radius:50%;border:2px solid #d5e1e8;background:linear-gradient(145deg,#aebdc5,#526570 72%);box-shadow:0 5px 13px #000b,inset 0 2px 5px #fff8;transform:translate(0,0);will-change:transform}
+@media(max-width:600px){#battleJoystick{width:120px;height:120px;left:16px;bottom:22px}.joystick-base{width:108px;height:108px}.joystick-knob{width:48px;height:48px}}
 </style>
 </head>
 <body><div id="battleFlash"></div>
+<div id="battleJoystick" aria-label="Move your fighter"><div class="joystick-base"><div id="joystickKnob" class="joystick-knob"></div></div></div>
 <div id="scene"></div>
 <header class="topbar"><div class="brand"><div class="crest">♜</div><span>CHESS WARFARE</span></div><div class="status"><span class="live"></span> CITY ARENA <span style="opacity:.35">/</span> LIVE MATCH</div></header>
 <aside class="hud">
@@ -405,11 +411,25 @@ function renderHud(){document.querySelector('#turnName').textContent=turn==='ivo
 function showToast(s){toastEl.textContent=s;toastEl.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>toastEl.classList.remove('show'),2300)}
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
 let inspectionMode=false,selectedRobot=null,battleOpponent=null;
+const joystick=document.querySelector('#battleJoystick'),joystickKnob=document.querySelector('#joystickKnob');
+const joystickInput={x:0,y:0,active:false,pointer:null};
+function updateJoystick(e){
+ const rect=joystick.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+ const dx=e.clientX-cx,dy=e.clientY-cy,max=rect.width*.34,len=Math.hypot(dx,dy),scale=len>max?max/len:1;
+ const x=dx*scale,y=dy*scale;
+ joystickInput.x=x/max;joystickInput.y=y/max;
+ joystickKnob.style.transform='translate('+x+'px,'+y+'px)';
+}
+joystick.addEventListener('pointerdown',e=>{if(!inspectionMode)return;e.preventDefault();e.stopPropagation();joystickInput.active=true;joystickInput.pointer=e.pointerId;joystick.setPointerCapture(e.pointerId);updateJoystick(e)});
+joystick.addEventListener('pointermove',e=>{if(joystickInput.active&&e.pointerId===joystickInput.pointer){e.preventDefault();updateJoystick(e)}});
+function releaseJoystick(e){if(joystickInput.pointer!==null&&e.pointerId!==joystickInput.pointer)return;joystickInput.x=0;joystickInput.y=0;joystickInput.active=false;joystickInput.pointer=null;joystickKnob.style.transform='translate(0,0)'}
+joystick.addEventListener('pointerup',releaseJoystick);joystick.addEventListener('pointercancel',releaseJoystick);
+joystick.addEventListener('lostpointercapture',()=>{joystickInput.x=0;joystickInput.y=0;joystickInput.active=false;joystickInput.pointer=null;joystickKnob.style.transform='translate(0,0)'});
 const duelArena=new THREE.Group();duelArena.visible=false;scene.add(duelArena);
 const arenaFloor=new THREE.Mesh(new THREE.CylinderGeometry(25,27,.8,64),mat(0x202a32,.55,.72));arenaFloor.position.y=-.55;arenaFloor.receiveShadow=true;duelArena.add(arenaFloor);
 const arenaTop=new THREE.Mesh(new THREE.CylinderGeometry(24.6,24.6,.12,64),mat(0x343f49,.35,.55));arenaTop.position.y=-.08;arenaTop.receiveShadow=true;duelArena.add(arenaTop);
 const arenaRing=new THREE.Mesh(new THREE.TorusGeometry(24.8,.24,12,96),mat(0x68c7df,.25,.8));arenaRing.rotation.x=Math.PI/2;arenaRing.position.y=.02;duelArena.add(arenaRing);
-for(let n=0;n<8;n++){const a=n*Math.PI/4;const post=new THREE.Mesh(new THREE.CylinderGeometry(.22,.38,9,10),mat(0x4c5963,.4,.7));post.position.set(Math.cos(a)*22,4.4,Math.sin(a)*22);duelArena.add(post)}
+// Perimeter barrier poles are added outside the playable floor below.
 const arenaLights=[];
 for(let n=0;n<4;n++){
  const light=new THREE.SpotLight(n%2?0x6cbfe8:0xffc77c,0,100,Math.PI/5,.5,1.4);
@@ -421,18 +441,26 @@ for(let n=0;n<4;n++){
 const arenaDark=mat(0x111a22,.42,.82),arenaSteel=mat(0x697983,.32,.82),arenaGlow=new THREE.MeshStandardMaterial({color:0x4bc9e8,emissive:0x08718d,emissiveIntensity:2.2,metalness:.55,roughness:.25});
 const arenaInner=new THREE.Mesh(new THREE.CylinderGeometry(18.8,19.4,.16,64),mat(0x202b33,.48,.7));arenaInner.position.y=.04;duelArena.add(arenaInner);
 for(const radius of [7,12,18.7,23.5]){const ring=new THREE.Mesh(new THREE.TorusGeometry(radius,.075,8,128),radius===18.7?arenaGlow:arenaSteel);ring.rotation.x=Math.PI/2;ring.position.y=.145;duelArena.add(ring)}
+// Keep the center of the arena clean: remove the dark inset bars and cross-arena braces.
 for(let i=0;i<32;i++){
  const a=i*Math.PI/16,x=Math.cos(a)*18.9,z=Math.sin(a)*18.9;
  const bolt=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.08,8),arenaSteel);bolt.position.set(x,.16,z);duelArena.add(bolt);
- const stripe=new THREE.Mesh(new THREE.BoxGeometry(.22,.035,2.2),arenaDark);stripe.position.set(Math.cos(a)*12,.145,Math.sin(a)*12);stripe.rotation.y=-a;duelArena.add(stripe);
 }
-for(let n=0;n<8;n++){
- const a=n*Math.PI/4,x=Math.cos(a)*22,z=Math.sin(a)*22;
- const post=new THREE.Mesh(new THREE.CylinderGeometry(.28,.42,10,12),arenaSteel);post.position.set(x,4.9,z);post.castShadow=true;duelArena.add(post);
- const cap=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.32,12),arenaGlow);cap.position.set(x,9.9,z);duelArena.add(cap);
- for(let y=1.4;y<9;y+=2.2){const brace=new THREE.Mesh(new THREE.BoxGeometry(.2,.16,44),arenaDark);brace.position.set(0,y,0);brace.rotation.y=a;duelArena.add(brace)}
+// Continuous steel-pole perimeter barrier, outside the fighters' movement area.
+const fenceRadius=25.05;
+for(const y of [1.15,3.25,5.35,7.45]){
+ const rail=new THREE.Mesh(new THREE.TorusGeometry(fenceRadius,.105,10,160),arenaSteel);
+ rail.rotation.x=Math.PI/2;rail.position.y=y;duelArena.add(rail);
 }
-// Keep the fighting lane completely open: no cage mesh, cross-arena braces, or waist-height rails.
+for(let n=0;n<32;n++){
+ const a=n*Math.PI*2/32,x=Math.cos(a)*fenceRadius,z=Math.sin(a)*fenceRadius;
+ const pole=new THREE.Mesh(new THREE.CylinderGeometry(.14,.19,7.55,12),arenaSteel);
+ pole.position.set(x,3.78,z);pole.castShadow=true;duelArena.add(pole);
+ const foot=new THREE.Mesh(new THREE.CylinderGeometry(.29,.34,.32,12),arenaDark);
+ foot.position.set(x,.18,z);duelArena.add(foot);
+ const cap=new THREE.Mesh(new THREE.SphereGeometry(.2,12,8),arenaGlow);
+ cap.position.set(x,7.62,z);duelArena.add(cap);
+}
 function enterInspection(robot){
  if(inspectionMode)return;
  inspectionMode=true;selectedRobot=robot;
@@ -450,6 +478,7 @@ function enterInspection(robot){
    obj.visible=false;
   }
   duelArena.visible=true;
+  joystick.classList.add("active");
   const center=robot.mesh.position.clone();
   duelArena.position.set(center.x,0,center.z);
   // Place the selected robot in the foreground and its opponent directly opposite.
@@ -537,6 +566,20 @@ function animate(){
       // Procedural ragdoll-style motion: loose limbs react with delayed, springy balance.
       const phase=now*(p===selectedRobot?2.15:1.82)+(p===selectedRobot?0:1.7);
       const side=p===selectedRobot?1:-1;
+      if(p===selectedRobot){
+        const mx=joystickInput.x,mz=joystickInput.y;
+        const magnitude=Math.hypot(mx,mz);
+        if(magnitude>.08){
+          const speed=8.2*delta;
+          const nextX=p.mesh.position.x+mx*speed;
+          const nextZ=p.mesh.position.z+mz*speed;
+          const localX=nextX-duelArena.position.x,localZ=nextZ-duelArena.position.z;
+          const distance=Math.hypot(localX,localZ),limit=17.2;
+          if(distance>limit){const factor=limit/distance;p.mesh.position.x=duelArena.position.x+localX*factor;p.mesh.position.z=duelArena.position.z+localZ*factor}
+          else{p.mesh.position.x=nextX;p.mesh.position.z=nextZ}
+          p.mesh.rotation.y=Math.atan2(-mx,-mz);
+        }
+      }
       const sway=Math.sin(phase)*.045;
       const recoil=Math.sin(phase*1.63+.8)*.075;
       p.mesh.position.y=.025+Math.abs(Math.sin(phase*1.2))*.025;
