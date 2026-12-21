@@ -200,7 +200,7 @@ const boardSize=12,offset=-42;
 const pieces=[],pieceMeshes=[],markers=new THREE.Group();scene.add(markers);let selected=null,turn='ivory',moveCount=0,history=[];
 const pos=(c,r)=>new THREE.Vector3(offset+c*boardSize,0,offset+r*boardSize);
 function makePiece(type,side,c,r){
- const g=new THREE.Group();g.position.copy(pos(c,r));g.position.y=.06;g.rotation.y=side==='ivory'?0:Math.PI;g.userData={type,side,c,r};
+ const g=new THREE.Group();g.position.copy(pos(c,r));g.position.y=0;g.rotation.y=side==='ivory'?0:Math.PI;g.userData={type,side,c,r};
  const isIvory=side==='ivory';
  const armor=isIvory?mat(0xe4e8e8,.3,.72):mat(0x28313e,.32,.72);
  const armorLight=isIvory?mat(0xf8f5df,.25,.62):mat(0x526174,.28,.72);
@@ -220,9 +220,16 @@ function makePiece(type,side,c,r){
    addBox(.28,.5,.34,trim,sideX*.66,2.82,0);
    // Heavy angular boots with visible toe plates.
    addBox(.9,.56,1.48,armorLight,sideX*.68,.34,-.42,-.04,0,sideX*.04);
+   // Foot armour is the lowest geometry: no plinth, ring, or pedestal beneath the robot.
    addBox(.88,.13,.72,trim,sideX*.68,.12,-.77);
    addBox(.56,.22,.68,darkJoint,sideX*.68,.13,-.18);
    addBox(.44,.12,.46,armor,sideX*.68,.075,-.78);
+   // Layered toe guards, segmented instep plates and tiny side actuator housings.
+   addBox(.58,.2,.46,armorLight,sideX*.68,.31,-1.02,-.08,0,sideX*.035);
+   addBox(.42,.08,.26,trim,sideX*.68,.39,-1.08);
+   for(let slot=0;slot<3;slot++)addBox(.07,.045,.24,darkJoint,sideX*.68-.18+slot*.18,.22,-.48);
+   addSphere(sideX*1.08,.32,-.25,.12,.14,.13,visor);
+   addBox(.18,.38,.24,darkJoint,sideX*.68,.65,.08);
  }
  // Waist, segmented torso, chest reactor and layered shoulder armor.
  addCyl(.78,1.02,.48,darkJoint,0,2.9,0);
@@ -260,6 +267,24 @@ function makePiece(type,side,c,r){
  // Rear backpack and twin exhaust units, visible in orbiting camera views.
  addBox(1.45,1.42,.62,darkJoint,0,4.45,.78);
  for(const sideX of [-1,1]){addCyl(.24,.3,.9,trim,sideX*.48,4.48,1.12,Math.PI/2);addSphere(sideX*.48,3.98,1.13,.22,.2,.22,visor)}
+ // Additional high-density surface detail: engraved panel lines, micro bolts, armor overlaps and colored status lights.
+ for(const sideX of [-1,1]){
+   for(let row=0;row<4;row++){
+     addBox(.48,.045,.035,darkJoint,sideX*.72,3.82+row*.17,-.665);
+     addSphere(sideX*(.92+(row%2)*.08),4.34+row*.12,-.67,.045,.045,.035,visor);
+   }
+   // Shoulder edge plates and layered outer-shell ridges.
+   for(let ridge=0;ridge<3;ridge++)addBox(.12,.68,.08,armorLight,sideX*(1.15+ridge*.16),4.86,-.52,0,0,sideX*.12);
+   // Elbow pistons and forearm side armour.
+   addCyl(.075,.09,.58,metal,sideX*1.83,3.32,.05,0,Math.PI/2);
+   addBox(.2,.52,.12,armor,sideX*1.86,2.82,.18,0,0,sideX*.14);
+   // Thigh service plates and visible hydraulic details.
+   addBox(.52,.72,.12,armorLight,sideX*.66,2.04,-.42,0,0,sideX*.06);
+   addCyl(.07,.07,.42,metal,sideX*.92,1.98,.02,Math.PI/2);
+ }
+ // Small illuminated chest status bars and neck collar segmentation.
+ for(let i=0;i<3;i++)addBox(.16,.07,.045,visor,(i-1)*.22,4.9,-.64);
+ for(let sideX of [-1,1])addBox(.24,.18,.2,trim,sideX*.28,5.02,-.18,0,0,sideX*.2);
  // Fine mechanical detailing: layered panel seams, vents, fasteners, warning plates and illuminated status strips.
  for(const sideX of [-1,1]){
    // Shin armor plates and inset vents.
