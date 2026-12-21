@@ -199,13 +199,80 @@ for(const [x,z] of [[-48,-40],[48,-40],[-48,40],[48,40],[-34,48],[34,48]]){cylin
 const boardSize=12,offset=-42;
 const pieces=[],pieceMeshes=[],markers=new THREE.Group();scene.add(markers);let selected=null,turn='ivory',moveCount=0,history=[];
 const pos=(c,r)=>new THREE.Vector3(offset+c*boardSize,0,offset+r*boardSize);
-function makePiece(type,side,c,r){const g=new THREE.Group();g.position.copy(pos(c,r));g.position.y=.06;g.userData={type,side,c,r};const main=side==='ivory'?ivory:onyx,trim=side==='ivory'?gold:mat(0x7d9ab0,.3,.7);const base=cylinder(1.8,2.05,.55,main,0,.3,0,g,32);cylinder(1.55,1.8,.18,trim,0,.64,0,g,32);
-if(type==='rook'){cylinder(.95,1.3,2.5,main,0,1.95,0,g,24);cylinder(1.35,1.35,.5,trim,0,3.25,0,g,24);for(let a=0;a<4;a++){let t=a*Math.PI/2;box(.65,.65,.65,main,Math.cos(t)*.88,3.78,Math.sin(t)*.88,g)}}
-if(type==='knight'){cylinder(.85,1.2,1.5,main,0,1.4,0,g,20);let head=new THREE.Mesh(new THREE.IcosahedronGeometry(1.12,1),main);head.position.set(0,2.75,-.15);head.scale.set(.8,1.2,.65);head.castShadow=true;g.add(head);let ear=new THREE.Mesh(new THREE.ConeGeometry(.35,.9,8),trim);ear.position.set(0,3.8,-.2);g.add(ear);cylinder(.12,.12,.1,dark,.48,2.9,-.55,g,12)}
-if(type==='bishop'){cylinder(.8,1.15,1.5,main,0,1.35,0,g,24);let s=new THREE.Mesh(new THREE.SphereGeometry(.9,20,16),main);s.position.y=2.65;s.scale.y=1.4;g.add(s);cylinder(.22,.22,.5,trim,0,3.8,0,g,16);let orb=new THREE.Mesh(new THREE.SphereGeometry(.25,12,8),trim);orb.position.y=4.1;g.add(orb)}
-if(type==='queen'){cylinder(1,1.3,2.1,main,0,1.55,0,g,24);cylinder(1.3,1.3,.28,trim,0,2.75,0,g,24);for(let a=0;a<7;a++){let ang=a*Math.PI*2/7;let s=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8),trim);s.position.set(Math.cos(ang)*.95,3.55,Math.sin(ang)*.95);g.add(s)}cylinder(.16,.5,.9,trim,0,3.35,0,g,16)}
-if(type==='king'){cylinder(1,1.35,2.3,main,0,1.65,0,g,24);cylinder(1.3,1.3,.25,trim,0,2.9,0,g,24);cylinder(.17,.17,1.35,trim,0,3.65,0,g,12);box(.95,.16,.16,trim,0,3.8,0,g);box(.16,.95,.16,trim,0,3.8,0,g)}
-g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene.add(g);const p={type,side,c,r,mesh:g};pieces.push(p);pieceMeshes.push(g);return p}
+function makePiece(type,side,c,r){
+ const g=new THREE.Group();g.position.copy(pos(c,r));g.position.y=.06;g.rotation.y=side==='ivory'?0:Math.PI;g.userData={type,side,c,r};
+ const isIvory=side==='ivory';
+ const armor=isIvory?mat(0xe4e8e8,.3,.72):mat(0x28313e,.32,.72);
+ const armorLight=isIvory?mat(0xf8f5df,.25,.62):mat(0x526174,.28,.72);
+ const trim=isIvory?gold:mat(0x8eb7d0,.24,.78);
+ const darkJoint=mat(0x252b32,.52,.68),visor=isIvory?mat(0x173b55,.18,.86):mat(0x8bd8ed,.16,.8);
+ const redCore=mat(isIvory?0xc83d35:0x38a9d2,.22,.7);
+ const addBox=(w,h,d,m,x,y,z,rx=0,ry=0,rz=0)=>{const o=box(w,h,d,m,x,y,z,g);o.rotation.set(rx,ry,rz);return o};
+ const addSphere=(x,y,z,sx,sy,sz,m)=>{const o=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;g.add(o);return o};
+ const addCyl=(rt,rb,h,m,x,y,z,rx=0,rz=0)=>{const o=cylinder(rt,rb,h,m,x,y,z,g,12);o.rotation.set(rx,0,rz);return o};
+ // Compact armored foot platform and articulated legs.
+ addCyl(1.5,1.75,.38,darkJoint,0,.24,0);
+ addCyl(1.35,1.55,.16,trim,0,.49,0);
+ for(const sideX of [-1,1]){
+   addSphere(sideX*.66,1.02,0,.42,.48,.42,darkJoint);
+   addBox(.78,1.22,.78,armor,sideX*.66,1.88,0,.08,0,sideX*.06);
+   addBox(.82,.32,.86,trim,sideX*.66,2.2,-.03);
+   addBox(.64,.72,.72,armorLight,sideX*.66,1.56,.04);
+   addSphere(sideX*.66,2.54,0,.28,.3,.3,darkJoint);
+   addBox(.28,.5,.34,trim,sideX*.66,2.82,0);
+   // Heavy angular boots with visible toe plates.
+   addBox(.9,.52,1.45,armorLight,sideX*.68,.48,-.42,-.04,0,sideX*.04);
+   addBox(.88,.16,.72,trim,sideX*.68,.35,-.77);
+ }
+ // Waist, segmented torso, chest reactor and layered shoulder armor.
+ addCyl(.78,1.02,.48,darkJoint,0,2.9,0);
+ addBox(1.72,.62,.92,armor,0,3.28,0);
+ addBox(2.15,1.48,1.12,armorLight,0,4.12,0);
+ addBox(1.52,.82,.16,armor,0,4.2,-.59);
+ addBox(.78,.72,.12,trim,0,4.37,-.7);
+ addSphere(0,4.05,-.79,.3,.34,.12,redCore);
+ for(const sideX of [-1,1]){
+   addSphere(sideX*1.23,4.66,0,.55,.58,.58,darkJoint);
+   const shoulder=addBox(1.12,1.02,1.12,trim,sideX*1.38,4.8,0,0,0,sideX*.12);
+   shoulder.scale.set(1,1,.92);
+   addBox(.86,.76,.98,armorLight,sideX*1.43,4.94,-.06,0,0,sideX*.12);
+   // Upper arm, elbow hinge, forearm guards and articulated hand.
+   addBox(.62,1.02,.66,armor,sideX*1.45,3.9,0,0,0,sideX*.08);
+   addSphere(sideX*1.45,3.32,0,.28,.28,.28,darkJoint);
+   addBox(.72,.96,.76,armorLight,sideX*1.45,2.82,-.03,0,0,sideX*.05);
+   addBox(.74,.34,.82,trim,sideX*1.45,3.12,-.05);
+   addBox(.56,.54,.48,darkJoint,sideX*1.45,2.1,-.02);
+   for(let finger=0;finger<3;finger++)addBox(.13,.36,.14,armorLight,sideX*1.45+(finger-1)*.18,1.82,-.12);
+ }
+ // Neck collar and angular helmet with a luminous horizontal visor.
+ addCyl(.38,.42,.42,darkJoint,0,4.98,0);
+ addSphere(0,5.72,0,.72,.83,.62,armor);
+ addBox(1.18,.36,.92,trim,0,6.25,0);
+ addBox(.98,.34,.12,visor,0,5.91,-.56);
+ addBox(.54,.2,.16,darkJoint,0,5.55,-.62);
+ addBox(.36,.32,.25,trim,0,5.38,-.65);
+ // Side helmet fins and back-mounted armor fins create the mecha silhouette.
+ for(const sideX of [-1,1]){
+   const fin=new THREE.Mesh(new THREE.ConeGeometry(.28,1.25,5),trim);fin.position.set(sideX*.72,6.45,.05);fin.rotation.z=sideX*.72;fin.castShadow=true;g.add(fin);
+   addBox(.32,1.55,.34,armorLight,sideX*1.72,5.05,.42,0,0,sideX*.16);
+   addBox(.28,1.15,.3,trim,sideX*1.9,5.2,.45,0,0,sideX*.2);
+ }
+ // Rear backpack and twin exhaust units, visible in orbiting camera views.
+ addBox(1.45,1.42,.62,darkJoint,0,4.45,.78);
+ for(const sideX of [-1,1]){addCyl(.24,.3,.9,trim,sideX*.48,4.48,1.12,Math.PI/2);addSphere(sideX*.48,3.98,1.13,.22,.2,.22,visor)}
+ // Chess rank is communicated through a distinctive crown-like armor crest, not a floating token.
+ if(type==='king'||type==='queen'){
+   addBox(1.2,.2,.34,trim,0,6.72,0);
+   for(let i=-1;i<=1;i++){const spike=new THREE.Mesh(new THREE.ConeGeometry(.16,.72,.0+5),trim);spike.position.set(i*.42,7.12,0);spike.castShadow=true;g.add(spike)}
+ }
+ if(type==='king'){addBox(.2,.8,.2,armorLight,0,7.55,0);addBox(.78,.16,.18,trim,0,7.72,0)}
+ if(type==='queen'){addSphere(0,7.45,0,.24,.24,.24,visor)}
+ if(type==='rook'){addBox(1.65,.3,1.25,trim,0,6.58,0);for(let i=-1;i<=1;i++)addBox(.3,.55,.34,armorLight,i*.55,6.95,0)}
+ if(type==='bishop'){const crest=new THREE.Mesh(new THREE.ConeGeometry(.38,.95,5),trim);crest.position.set(0,6.92,0);crest.castShadow=true;g.add(crest);addBox(.14,.65,.16,visor,0,5.3,-.64)}
+ if(type==='knight'){for(const sideX of [-1,1]){const blade=new THREE.Mesh(new THREE.ConeGeometry(.24,1.45,5),armorLight);blade.position.set(sideX*1.55,5.75,-.1);blade.rotation.z=sideX*.42;blade.castShadow=true;g.add(blade)}}
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ scene.add(g);const p={type,side,c,r,mesh:g};pieces.push(p);pieceMeshes.push(g);return p
+}
 const back=['rook','knight','bishop','queen','king','bishop','knight','rook'];
 function setup(){for(const p of [...pieces])scene.remove(p.mesh);pieces.length=0;pieceMeshes.length=0;for(let c=0;c<8;c++){makePiece(back[c],'onyx',c,0);makePiece(back[c],'ivory',c,7)}turn='ivory';selected=null;moveCount=0;history=[];clearMarkers();renderHud();showToast('Battlefield ready. Ivory moves first.')}
 function at(c,r){return pieces.find(p=>p.c===c&&p.r===r)}
