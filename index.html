@@ -43,7 +43,7 @@
 import * as THREE from 'three';
 const root=document.querySelector('#scene'),toastEl=document.querySelector('#toast');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x101820);scene.fog=new THREE.Fog(0x101820,95,210);
-const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,500);camera.position.set(82,88,106);camera.lookAt(0,0,0);
+const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,500);camYaw=0.62;camPitch=0.72;zoom=1;camRadius=112;updateCamera();
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xbacfe0,0x30302a,2.0));
 const sun=new THREE.DirectionalLight(0xffd7a0,3.1);sun.position.set(-35,75,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
@@ -103,8 +103,40 @@ function renderHud(){document.querySelector('#turnName').textContent=turn==='ivo
 function showToast(s){toastEl.textContent=s;toastEl.classList.add('show');clearTimeout(showToast.t);showToast.t=setTimeout(()=>toastEl.classList.remove('show'),2300)}
 const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();renderer.domElement.addEventListener('pointerdown',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=-(e.clientY/innerHeight)*2+1;ray.setFromCamera(mouse,camera);let hits=ray.intersectObjects(pieceMeshes,true);let found=null;if(hits.length){let o=hits[0].object;while(o&&!o.userData.type)o=o.parent;if(o?.userData.type)found=pieces.find(p=>p.mesh===o)}if(found){if(found.side===turn){select(found);showToast(found.type[0].toUpperCase()+found.type.slice(1)+' selected')}else if(selected&&legal(selected).some(([c,r])=>c===found.c&&r===found.r)){move(selected,found.c,found.r)}else showToast('That belongs to the other kingdom.');return}if(selected){let groundHit=ray.intersectObject(street);if(groundHit.length){let pt=groundHit[0].point;let c=Math.round((pt.x-offset)/boardSize),r=Math.round((pt.z-offset)/boardSize);if(inside(c,r)&&legal(selected).some(([x,y])=>x===c&&y===r)){move(selected,c,r);return}}select(null)}});
 document.querySelector('#begin').onclick=()=>document.querySelector('#intro').classList.add('hidden');document.querySelector('#reset').onclick=setup;document.querySelector('#camera').onclick=()=>{camera.position.set(82,88,106);camera.lookAt(0,0,0)};
-let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.button===2){dragging=true;lastX=e.clientX;lastY=e.clientY}});addEventListener('pointerup',()=>dragging=false);addEventListener('pointermove',e=>{if(dragging){camera.position.x-=(e.clientX-lastX)*.18;camera.position.z+=(e.clientY-lastY)*.18;camera.lookAt(0,0,0);lastX=e.clientX;lastY=e.clientY}});renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
-let zoom=1;addEventListener('wheel',e=>{zoom=Math.max(.65,Math.min(1.55,zoom+e.deltaY*.0007));camera.position.set(82*zoom,88*zoom,106*zoom);camera.lookAt(0,0,0)},{passive:true});
+// Third-person camera is anchored to the ivory player's half of the arena.
+const cameraTarget=new THREE.Vector3(0,0,0);
+let camYaw=0.62,camPitch=0.72,camRadius=112;
+const MIN_Y=0.35,MAX_Y=Math.PI/2-0.12;
+function updateCamera(){
+  camPitch=THREE.MathUtils.clamp(camPitch,MIN_Y,MAX_Y);
+  const horizontal=camRadius*Math.cos(camPitch);
+  // Keep the camera on the near/player side (positive Z); never orbit across the center line.
+  const x=horizontal*Math.sin(camYaw);
+  const z=Math.sqrt(Math.max(0,horizontal*horizontal-x*x));
+  camera.position.set(x,camRadius*Math.sin(camPitch),z);
+  camera.lookAt(cameraTarget);
+}
+updateCamera();
+let camDragging=false,lastCamX=0,lastCamY=0,pointerId=null;
+renderer.domElement.addEventListener('pointerdown',e=>{
+  if(e.button===2 || e.button===1 || (e.pointerType==='touch' && !selected)){
+    camDragging=true;lastCamX=e.clientX;lastCamY=e.clientY;pointerId=e.pointerId;
+    renderer.domElement.setPointerCapture?.(e.pointerId);
+  }
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+  if(!camDragging || (pointerId!==null && e.pointerId!==pointerId))return;
+  const dx=e.clientX-lastCamX,dy=e.clientY-lastCamY;
+  camYaw=THREE.MathUtils.clamp(camYaw-dx*.005,-1.15,1.15);
+  camPitch=THREE.MathUtils.clamp(camPitch+dy*.004,MIN_Y,MAX_Y);
+  lastCamX=e.clientX;lastCamY=e.clientY;updateCamera();
+});
+function stopCameraDrag(e){camDragging=false;pointerId=null}
+renderer.domElement.addEventListener('pointerup',stopCameraDrag);
+renderer.domElement.addEventListener('pointercancel',stopCameraDrag);
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+let zoom=1;
+addEventListener('wheel',e=>{zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.0007,.72,1.4);camRadius=112*zoom;updateCamera()},{passive:true});
 function animate(){requestAnimationFrame(animate);for(const p of pieces){p.mesh.position.y=.06+Math.sin(performance.now()*.0015+(p.c*2+p.r))*.025}renderer.render(scene,camera)}setup();animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
