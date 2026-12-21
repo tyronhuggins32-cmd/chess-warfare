@@ -60,6 +60,7 @@
 #battleFlash.active{opacity:1}
 #battleJoystick{position:fixed;z-index:20;left:clamp(18px,5vw,54px);bottom:clamp(22px,6vh,58px);width:142px;height:142px;display:none;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;pointer-events:auto}
 #battleJoystick.active{display:flex}
+#combatButtons{position:fixed;z-index:22;left:clamp(18px,5vw,54px);bottom:clamp(178px,27vh,220px);width:150px;height:150px;display:none;pointer-events:none;touch-action:none}#combatButtons.active{display:block}.combat-key{position:absolute;width:54px;height:54px;border-radius:50%;border:2px solid #a9c1cd;background:radial-gradient(circle at 35% 25%,#687d88,#172630 72%);color:#f1f7fa;font-weight:900;font-size:19px;text-shadow:0 2px 4px #000;box-shadow:inset 0 2px 7px #fff4,0 5px 14px #000b;pointer-events:auto;touch-action:none;user-select:none}.combat-key:active,.combat-key.pressed{filter:brightness(1.5);transform:scale(.92);border-color:#f1cf8a}.combat-key small{display:block;font-size:7px;letter-spacing:.07em;color:#d0dce1;margin-top:1px}#keyTriangle{left:48px;top:0}#keySquare{left:0;top:48px}#keyCircle{left:96px;top:48px}#keyX{left:48px;top:96px}@media(max-width:600px){#combatButtons{left:16px;bottom:clamp(158px,25vh,190px);transform:scale(.88);transform-origin:bottom left}.combat-key{width:50px;height:50px}}
 .joystick-base{width:126px;height:126px;border-radius:50%;border:2px solid #91a8b5a8;background:radial-gradient(circle at 38% 30%,#657984a8,#1b2933e8 68%,#080f16f5);box-shadow:inset 0 4px 15px #0009,0 0 24px #0008,0 0 0 5px #b5c7d01c;display:grid;place-items:center}
 .joystick-knob{width:54px;height:54px;border-radius:50%;border:2px solid #d5e1e8;background:linear-gradient(145deg,#aebdc5,#526570 72%);box-shadow:0 5px 13px #000b,inset 0 2px 5px #fff8;transform:translate(0,0);will-change:transform}
 @media(max-width:600px){#battleJoystick{width:120px;height:120px;left:16px;bottom:22px}.joystick-base{width:108px;height:108px}.joystick-knob{width:48px;height:48px}}
@@ -67,6 +68,7 @@
 </head>
 <body><div id="battleFlash"></div>
 <div id="battleJoystick" aria-label="Move your fighter"><div class="joystick-base"><div id="joystickKnob" class="joystick-knob"></div></div></div>
+<div id="combatButtons" aria-label="Battle controls"><button class="combat-key" id="keyTriangle">△<small>STRONG</small></button><button class="combat-key" id="keySquare">□<small>LIGHT</small></button><button class="combat-key" id="keyCircle">○<small>DODGE</small></button><button class="combat-key" id="keyX">×<small>JUMP</small></button></div>
 <div id="scene"></div>
 <header class="topbar"><div class="brand"><div class="crest">♜</div><span>CHESS WARFARE</span></div><div class="status"><span class="live"></span> CITY ARENA <span style="opacity:.35">/</span> LIVE MATCH</div></header>
 <aside class="hud">
@@ -256,6 +258,7 @@ function makePiece(type,side,c,r){
    addSphere(sideX*.66,1.58,.04,.43,.52,.43,armorLight);
    addSphere(sideX*.66,2.54,0,.28,.3,.3,darkJoint);
    addBox(.28,.5,.34,trim,sideX*.66,2.82,0);
+   if(type==='knight'){addBox(.9,.18,.95,armorLight,sideX*.66,1.18,-.02,0,0,sideX*.08);addBox(.3,.74,.38,trim,sideX*.66,1.52,-.43,sideX*.08,0,sideX*.04);addBox(.18,.92,.28,darkJoint,sideX*.96,1.62,.1,0,0,sideX*.16);}
    // Heavy angular boots with visible toe plates.
    addSphere(sideX*.68,.43,-.38,.48,.42,.76,armorLight);
    // Foot armour is the lowest geometry: no plinth, ring, or pedestal beneath the robot.
@@ -273,6 +276,7 @@ function makePiece(type,side,c,r){
  addCyl(.78,1.02,.48,darkJoint,0,2.9,0);
  addSphere(0,3.3,0,.88,.42,.62,armor);
  addSphere(0,4.12,0,1.12,.91,.68,armorLight);
+ if(type==='knight'){addBox(1.28,.78,.22,trim,0,4.34,-.69);addBox(.82,.42,.18,armorLight,0,4.78,-.67,-.12);addBox(.28,.86,.22,darkJoint,0,5.18,-.22);}
  addBox(1.52,.82,.16,armor,0,4.2,-.59);
  addBox(.78,.72,.12,trim,0,4.37,-.7);
  addSphere(0,4.05,-.79,.3,.34,.12,redCore);
@@ -289,6 +293,7 @@ function makePiece(type,side,c,r){
    for(let finger=0;finger<3;finger++)addBox(.13,.36,.14,armorLight,sideX*1.45+(finger-1)*.18,1.82,-.12);
  }
  // Neck collar and angular helmet with a luminous horizontal visor.
+ if(type==='knight'){const crest=new THREE.Mesh(new THREE.ConeGeometry(.24,.92,5),trim);crest.position.set(0,6.72,-.04);crest.rotation.z=Math.PI;crest.castShadow=true;g.add(crest);addBox(.22,.78,.2,armorLight,-.9,6.18,-.04,0,0,-.28);addBox(.22,.78,.2,armorLight,.9,6.18,-.04,0,0,.28);}
  addCyl(.38,.42,.42,darkJoint,0,4.98,0);
  addSphere(0,5.72,0,.72,.83,.62,armor);
  addBox(1.18,.36,.92,trim,0,6.25,0);
@@ -399,9 +404,19 @@ function makePiece(type,side,c,r){
    for(const o of armChildren)shoulderPivot.attach(o);
    armPivots.push({pivot:shoulderPivot,side:sx});
  }
+ // Custom blade remains hidden on the board and appears only in the 1v1 battle scene.
+ const swordArm=armPivots.find(a=>a.side===1)?.pivot;let battleSword=null;
+ if(swordArm){battleSword=new THREE.Group();battleSword.visible=false;battleSword.position.set(0,-2.82,-.5);
+ const bladeMat=isIvory?mat(0xe4edf0,.16,.94):mat(0x83b8d1,.16,.94),hiltMat=isIvory?gold:mat(0x7ca3ba,.22,.88),edgeMat=mat(0xf4f6f0,.12,.96);
+ cylinder(.105,.13,.62,darkJoint,0,-.25,0,battleSword,10);
+ const guard=new THREE.Mesh(new THREE.BoxGeometry(.86,.13,.2),hiltMat);guard.position.y=.06;battleSword.add(guard);
+ const sh=new THREE.Shape();sh.moveTo(-.16,.12);sh.lineTo(-.2,.52);sh.lineTo(-.12,1.82);sh.lineTo(0,2.2);sh.lineTo(.12,1.82);sh.lineTo(.2,.52);sh.lineTo(.16,.12);sh.close();
+ const blade=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.075,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.025,bevelThickness:.025}),bladeMat);blade.position.z=-.04;blade.castShadow=true;battleSword.add(blade);
+ const fuller=new THREE.Mesh(new THREE.BoxGeometry(.035,1.35,.02),edgeMat);fuller.position.set(0,1.05,.045);battleSword.add(fuller);
+ const pommel=new THREE.Mesh(new THREE.SphereGeometry(.15,12,10),hiltMat);pommel.position.y=-.61;battleSword.add(pommel);swordArm.add(battleSword)}
  g.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  scene.add(g);
- const p={type,side,c,r,mesh:g,legPivots,armPivots,walkProgress:1,walkFrom:pos(c,r).clone(),walkTo:pos(c,r).clone(),walkDuration:1.55};
+ const p={type,side,c,r,mesh:g,legPivots,armPivots,sword:battleSword,action:null,walkProgress:1,walkFrom:pos(c,r).clone(),walkTo:pos(c,r).clone(),walkDuration:1.55};
  pieces.push(p);pieceMeshes.push(g);return p
 }
 const back=['rook','knight','bishop','queen','king','bishop','knight','rook'];
@@ -424,6 +439,8 @@ const ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
 let inspectionMode=false,selectedRobot=null,battleOpponent=null;
 const joystick=document.querySelector('#battleJoystick'),joystickKnob=document.querySelector('#joystickKnob');
 const joystickInput={x:0,y:0,active:false,pointer:null};
+const combatButtons=document.querySelector('#combatButtons');let dodgeHeld=false;
+function triggerCombat(type){if(!inspectionMode||!selectedRobot)return;const now=performance.now()*.001,a=selectedRobot.action;if(a&&now-a.start<a.duration*.68)return;selectedRobot.action={type,start:now,duration:({jump:.78,strong:.82,light:.48,dodge:.52})[type]||.5};}
 function updateJoystick(e){
  const rect=joystick.getBoundingClientRect(),cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
  const dx=e.clientX-cx,dy=e.clientY-cy,max=rect.width*.34,len=Math.hypot(dx,dy),scale=len>max?max/len:1;
@@ -436,6 +453,8 @@ joystick.addEventListener('pointermove',e=>{if(joystickInput.active&&e.pointerId
 function releaseJoystick(e){if(joystickInput.pointer!==null&&e.pointerId!==joystickInput.pointer)return;joystickInput.x=0;joystickInput.y=0;joystickInput.active=false;joystickInput.pointer=null;joystickKnob.style.transform='translate(0,0)'}
 joystick.addEventListener('pointerup',releaseJoystick);joystick.addEventListener('pointercancel',releaseJoystick);
 joystick.addEventListener('lostpointercapture',()=>{joystickInput.x=0;joystickInput.y=0;joystickInput.active=false;joystickInput.pointer=null;joystickKnob.style.transform='translate(0,0)'});
+for(const [id,type] of [['keyX','jump'],['keyTriangle','strong'],['keySquare','light']]){const b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();b.classList.add('pressed');triggerCombat(type)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>b.classList.remove('pressed'))}
+const dodgeButton=document.getElementById('keyCircle');dodgeButton.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();dodgeHeld=true;dodgeButton.classList.add('pressed');triggerCombat('dodge')});for(const ev of ['pointerup','pointercancel','lostpointercapture'])dodgeButton.addEventListener(ev,()=>{dodgeHeld=false;dodgeButton.classList.remove('pressed')});
 const duelArena=new THREE.Group();duelArena.visible=false;scene.add(duelArena);
 const arenaFloor=new THREE.Mesh(new THREE.CylinderGeometry(25,27,.8,64),mat(0x202a32,.55,.72));arenaFloor.position.y=-.55;arenaFloor.receiveShadow=true;duelArena.add(arenaFloor);
 const arenaTop=new THREE.Mesh(new THREE.CylinderGeometry(24.6,24.6,.12,64),mat(0x343f49,.35,.55));arenaTop.position.y=-.08;arenaTop.receiveShadow=true;duelArena.add(arenaTop);
@@ -489,7 +508,7 @@ function enterInspection(robot){
    obj.visible=false;
   }
   duelArena.visible=true;
-  joystick.classList.add("active");
+  joystick.classList.add("active");combatButtons.classList.add("active");for(const fighter of [robot,opponent])if(fighter.sword)fighter.sword.visible=true;
   const center=robot.mesh.position.clone();
   duelArena.position.set(center.x,0,center.z);
   // Place the selected robot in the foreground and its opponent directly opposite.
@@ -581,7 +600,7 @@ function animate(){
         const mx=joystickInput.x,mz=joystickInput.y;
         const magnitude=Math.hypot(mx,mz);
         if(magnitude>.08){
-          const speed=8.2*delta;
+          const dodging=dodgeHeld&&p.action&&p.action.type==='dodge';const speed=(dodging?19:8.2)*delta;
           const nextX=p.mesh.position.x+mx*speed;
           const nextZ=p.mesh.position.z+mz*speed;
           const localX=nextX-duelArena.position.x,localZ=nextZ-duelArena.position.z;
@@ -589,22 +608,28 @@ function animate(){
           if(distance>limit){const factor=limit/distance;p.mesh.position.x=duelArena.position.x+localX*factor;p.mesh.position.z=duelArena.position.z+localZ*factor}
           else{p.mesh.position.x=nextX;p.mesh.position.z=nextZ}
           p.mesh.rotation.y=Math.atan2(-mx,-mz);
+          if(battleOpponent){const dx=p.mesh.position.x-battleOpponent.mesh.position.x,dz=p.mesh.position.z-battleOpponent.mesh.position.z,dist=Math.hypot(dx,dz),gap=3.55;if(dist<gap){const nx=dx/(dist||1),nz=dz/(dist||1),push=gap-dist;p.mesh.position.x+=nx*push*.62;p.mesh.position.z+=nz*push*.62;battleOpponent.mesh.position.x-=nx*push*.38;battleOpponent.mesh.position.z-=nz*push*.38;p.collisionBounce=.25;battleOpponent.collisionBounce=.28}}
         }
       }
-      const sway=Math.sin(phase)*.045;
-      const recoil=Math.sin(phase*1.63+.8)*.075;
-      p.mesh.position.y=.025+Math.abs(Math.sin(phase*1.2))*.025;
-      p.mesh.rotation.z=sway+Math.sin(phase*.57)*.025;
-      p.mesh.rotation.x=-.025+Math.sin(phase*1.17+1)*.035;
+      if(p.collisionBounce>0)p.collisionBounce=Math.max(0,p.collisionBounce-delta);
+      const action=p.action,ap=action?Math.min(1,(now-action.start)/action.duration):1,pulse=action?Math.sin(Math.PI*ap):0;if(action&&ap>=1)p.action=null;
+      let lift=0,lean=0,armAction=0,legAction=0,swordSwing=0;
+      if(action&&action.type==='jump'){lift=2.35*pulse;armAction=-.72*pulse;legAction=.58*pulse}
+      if(action&&action.type==='strong'){lean=-.28*pulse;armAction=-1.25*pulse;swordSwing=-1.12*pulse}
+      if(action&&action.type==='light'){lean=-.12*pulse;armAction=-.88*pulse;swordSwing=-.76*pulse}
+      if(action&&action.type==='dodge'){lean=.34*pulse;legAction=-.42*pulse}
+      p.mesh.position.y=.025+Math.abs(Math.sin(phase*1.2))*.025+lift+(p.collisionBounce>0?Math.sin(p.collisionBounce/.25*Math.PI)*.12:0);
+      p.mesh.rotation.z=Math.sin(phase)*.045+Math.sin(phase*.57)*.025+(action&&action.type==='dodge'?.22*pulse:0);
+      p.mesh.rotation.x=-.025+lean+Math.sin(phase*1.17+1)*.035+(p.collisionBounce>0?-.1:0);
       p.mesh.rotation.y+=(side===1?0:Math.PI-p.mesh.rotation.y)*Math.min(1,delta*2.5);
       for(const limb of p.legPivots){
         const phaseOffset=limb.side<0?Math.PI:0;
-        limb.pivot.rotation.x=Math.sin(phase*1.35+phaseOffset)*.12+recoil*.22;
+        limb.pivot.rotation.x=Math.sin(phase*1.35+phaseOffset)*.12+recoil*.22+legAction;
         limb.pivot.rotation.z=limb.side*(.018+sway*.35);
       }
       for(const limb of p.armPivots){
         const phaseOffset=limb.side<0?Math.PI:0;
-        limb.pivot.rotation.x=.48+Math.sin(phase*1.55+phaseOffset)*.19+recoil*.42;
+        limb.pivot.rotation.x=.48+Math.sin(phase*1.55+phaseOffset)*.19+recoil*.42+armAction*(limb.side===1?1:.25);if(limb.side===1)limb.pivot.rotation.z+=swordSwing;
         limb.pivot.rotation.z=limb.side*(.11+Math.sin(phase*1.1+phaseOffset)*.055);
       }
       continue;
