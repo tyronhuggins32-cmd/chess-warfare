@@ -26,6 +26,32 @@
 .intro{width:min(560px,calc(100vw - 34px));padding:34px;border:1px solid #c49a5b55;border-radius:20px;background:linear-gradient(145deg,#131d26f2,#080d13f5);box-shadow:0 30px 100px #000b;text-align:center}
 .kicker{font-size:10px;letter-spacing:.3em;color:#c7a36c;font-weight:800}.intro h1{font-size:clamp(34px,8vw,62px);line-height:.98;letter-spacing:-.055em;margin:17px 0 12px}.intro p{color:#9eafb9;font-size:13px;line-height:1.7;max-width:410px;margin:0 auto 24px}.intro .btn{max-width:210px;padding:14px 22px}.feature{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:22px 0;color:#b4c2ca;font-size:10px;letter-spacing:.1em;text-transform:uppercase}.feature span:before{content:"◆";font-size:8px;color:#cba36b;margin-right:7px}
 @media(max-width:700px){.topbar{height:55px;padding:0 13px}.hud{top:auto;bottom:12px;right:10px;width:190px;gap:7px}.panel{padding:10px;border-radius:12px}.panel h2{margin-bottom:7px}.turnname{font-size:14px}.sub{font-size:9px}.rule{margin:8px 0}#moveList{max-height:92px;font-size:10px}.help{left:10px;bottom:12px;max-width:calc(100vw - 215px);font-size:9px;padding:8px}.status{font-size:9px}.intro{padding:25px 20px}}
+
+/* Compact top-center battle HUD */
+.hud{
+ top:72px;left:50%;right:auto;transform:translateX(-50%);
+ width:min(560px,calc(100vw - 28px));max-height:116px;
+ flex-direction:row;align-items:stretch;gap:7px;
+}
+.hud .panel{flex:1;min-width:0;padding:8px 10px;border-radius:10px}
+.hud .panel h2{font-size:8px;letter-spacing:.14em;margin:0 0 5px}
+.hud .turnname{font-size:12px}
+.hud .sub{font-size:8px;margin-top:2px}
+.hud .rule{margin:5px 0}
+.hud #moveList{max-height:38px;overflow:auto;font-size:9px;line-height:1.35}
+.hud .actions{gap:5px}
+.hud .btn{padding:5px 7px;font-size:8px;border-radius:6px}
+@media(max-width:600px){
+ .topbar{height:54px;padding:0 12px}
+ .brand{font-size:10px;gap:7px}.crest{width:25px;height:25px;font-size:15px}
+ .status{font-size:8px;gap:5px}
+ .hud{top:58px;width:calc(100vw - 16px);gap:5px;max-height:100px}
+ .hud .panel{padding:6px 7px}
+ .hud .turnname{font-size:10px}
+ .hud .panel h2{font-size:7px}
+ .hud #moveList{max-height:32px;font-size:8px}
+ .hud .btn{font-size:7px;padding:4px}
+}
 </style>
 </head>
 <body>
@@ -35,7 +61,7 @@
  <section class="panel"><h2>Battle status</h2><div class="turnline"><div><div class="turnname" id="turnName">Ivory Kingdom</div><div class="sub" id="turnSub">Select a piece to move</div></div><div class="turndot" id="turnDot"></div></div><div class="rule"></div><div class="sub" id="countText">10 pieces · 10 pieces</div></section>
  <section class="panel"><h2>Move history</h2><div id="moveList"><div class="sub">No moves yet</div></div><div class="rule"></div><div class="actions"><button class="btn secondary" id="reset">Restart</button><button class="btn secondary" id="camera">Reset view</button></div></section>
 </aside>
-<div class="help"><b>HOW TO PLAY</b><br>Tap or click a warrior, then choose one of its glowing destinations. The street is the battlefield; the chess grid stays hidden underneath.</div>
+
 <div class="toast" id="toast"></div>
 <div class="overlay" id="intro"><div class="intro"><div class="kicker">A NEW KIND OF CHESS</div><h1>THE CITY<br><span style="color:#d5ad70">IS YOUR</span><br>BOARD.</h1><p>Two kingdoms. One sprawling urban battlefield. Every move follows chess rules, but the board itself disappears beneath the streets.</p><div class="feature"><span>Expanded 10× arena</span><span>No pawns</span><span>Hidden grid</span></div><button class="btn" id="begin">ENTER THE BATTLEFIELD</button></div></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
