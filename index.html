@@ -84,7 +84,7 @@ import * as THREE from 'three';
 const root=document.querySelector('#scene'),toastEl=document.querySelector('#toast');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x101820);scene.fog=new THREE.Fog(0x101820,95,210);
 const camera=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,650);
-const mobileRenderer=matchMedia('(max-width: 700px)').matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);const renderer=new THREE.WebGLRenderer({antialias:!mobileRenderer,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileRenderer?1.15:1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileRenderer;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;root.appendChild(renderer.domElement);
+const mobileRenderer=matchMedia('(max-width: 700px)').matches||/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);const renderer=new THREE.WebGLRenderer({antialias:!mobileRenderer,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,mobileRenderer?0.78:1.35));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=!mobileRenderer;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xbacfe0,0x30302a,2.0));
 const sun=new THREE.DirectionalLight(0xffd7a0,3.1);sun.position.set(-35,75,40);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;scene.add(sun);
 const fill=new THREE.DirectionalLight(0x76a9d2,1.0);fill.position.set(45,35,-50);scene.add(fill);
@@ -104,8 +104,8 @@ for(let i=-3;i<=3;i++){for(let j=-3;j<=3;j++){if((i+j)%2===0)box(1.8,.018,.16,ma
 // Sidewalk slabs and city blocks surrounding the huge road.
 for(let side of [-1,1])for(let i=-3;i<=3;i++){let x=i*13;box(11,.22,7,sidewalk,x,.02,side*47);box(11,.16,7,sidewalk,side*47,.02,x)}
 const buildingMats=[mat(0x343e46),mat(0x4b4c48),mat(0x3c454c),mat(0x625b50),mat(0x293943)];
-for(let i=-3;i<=3;i++){for(let side of [-1,1]){let h=16+((i*i+4)%4)*4;let b=box(10,h,10,buildingMats[(i+4)%buildingMats.length],i*13,h/2-0.1,side*57);for(let yy=3;yy<h-1;yy+=3)for(let xx=-3.5;xx<=3.5;xx+=3){let win=box(1.15,1.55,.12,glass,i*13+xx,yy,side*51.94);if(side===-1)win.rotation.y=Math.PI}box(10,.5,10,dark,i*13,h+.1,side*57)}}
-for(let i=-3;i<=3;i++){for(let side of [-1,1]){let h=15+((i+5)%3)*6;box(10,h,10,buildingMats[(i+2)%5],side*57,h/2-0.1,i*13);for(let yy=3;yy<h-1;yy+=3)for(let xx=-3.5;xx<=3.5;xx+=3)box(.12,1.4,1.15,glass,side*51.94,yy,i*13+xx)}}
+for(let i=-3;i<=3;i++){for(let side of [-1,1]){let h=16+((i*i+4)%4)*4;let b=box(10,h,10,buildingMats[(i+4)%buildingMats.length],i*13,h/2-0.1,side*57);for(let yy=3;yy<h-1;yy+=(mobileRenderer?5:3))for(let xx=-3.5;xx<=3.5;xx+=(mobileRenderer?4.5:3)){let win=box(1.15,1.55,.12,glass,i*13+xx,yy,side*51.94);if(side===-1)win.rotation.y=Math.PI}box(10,.5,10,dark,i*13,h+.1,side*57)}}
+for(let i=-3;i<=3;i++){for(let side of [-1,1]){let h=15+((i+5)%3)*6;box(10,h,10,buildingMats[(i+2)%5],side*57,h/2-0.1,i*13);for(let yy=3;yy<h-1;yy+=(mobileRenderer?5:3))for(let xx=-3.5;xx<=3.5;xx+=(mobileRenderer?4.5:3))box(.12,1.4,1.15,glass,side*51.94,yy,i*13+xx)}}
 // Street lights
 for(const x of [-39,39])for(const z of [-35,-12,12,35]){cylinder(.17,.24,8,dark,x,4,z);box(2.1,.18,.2,dark,x+(x<0?-.8:.8),7.8,z);const lamp=new THREE.PointLight(0xffc982,18,19,2);lamp.position.set(x+(x<0?-1.6:1.6),7.5,z);scene.add(lamp);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,12,8),mat(0xffdba0,.2));bulb.position.copy(lamp.position);scene.add(bulb)}
 // Parked cars and street clutter live along the outer margins, framing the playable roadway.
@@ -197,7 +197,7 @@ function makeBrokenWall(x,z,length,rotation=0,seed=0){
 function makeRubbleField(x,z,rx,rz,seed=0){
  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
  const mound=new THREE.Mesh(new THREE.CylinderGeometry(rx*.72,rx,1.15,9,2),darkAsh);mound.position.y=.3;mound.scale.z=rz/rx;mound.rotation.y=seed*.7;mound.castShadow=true;mound.receiveShadow=true;g.add(mound);
- for(let i=0;i<54;i++){
+ for(let i=0;i<(mobileRenderer?12:54);i++){
    const a=i*2.399+seed,rad=.25+((i*17+seed*11)%100)/100*.92;
    const size=.18+((i*13+seed*7)%10)/10*.52;
    const chunk=new THREE.Mesh(new THREE.DodecahedronGeometry(size,0),i%4===0?wallEdge:(i%3===0?darkAsh:ashDust));
@@ -582,6 +582,7 @@ addEventListener('wheel',e=>{zoom=THREE.MathUtils.clamp(zoom+e.deltaY*.0007,.72,
 const cameraClock=new THREE.Clock();
 function animate(){
   requestAnimationFrame(animate);
+  try{
   const delta=Math.min(cameraClock.getDelta(),.05);
   const smooth=1-Math.exp(-7*delta);
   if(inspectionMode&&selectedRobot){
@@ -702,7 +703,14 @@ function animate(){
     }
   }
   renderer.render(scene,camera);
+  }catch(error){
+    console.error('Chess Warfare frame error:',error);
+    const toast=document.querySelector('#toast');
+    if(toast){toast.textContent='Graphics error: '+(error&&error.message?error.message:'unknown render failure');toast.classList.add('show');}
+  }
 }
+window.addEventListener('error',e=>{const toast=document.querySelector('#toast');if(toast){toast.textContent='Game error: '+(e.message||'unknown error');toast.classList.add('show');}});
+window.addEventListener('unhandledrejection',e=>{const toast=document.querySelector('#toast');if(toast){toast.textContent='Game loading error: '+String(e.reason&&e.reason.message||e.reason);toast.classList.add('show');}});
 setup();animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
 </script>
